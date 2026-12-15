@@ -60,7 +60,12 @@ small{color:#93a4c8}
  <button class="act" onclick="exportCSV()">📥 خروجی اکسل</button></div>
  <input id="ordq" placeholder="جستجو: شماره سفارش یا آیدی مشتری" oninput="renderOrd(curF)"><div class="row" style="margin:10px 0"><button class="act" onclick="renderOrd('')">همه</button><button class="act" onclick="renderOrd('pending_approval')">در انتظار تأیید</button><button class="act" onclick="renderOrd('delivered')">تحویل‌شده</button></div><div class="card"><table id="ords"></table></div></section>
 
-<section id="plan" class="page"><div id="plans"></div>
+<section id="plan" class="page"><div class="card"><h3>🏷 ساخت کد تخفیف</h3>
+ <input id="dcode" placeholder="کد (مثلاً OFF20)"><div class="row"><input id="dpct" type="number" placeholder="درصد تخفیف" style="flex:1"><input id="dmax" type="number" placeholder="حداکثر استفاده (۰=نامحدود)" style="flex:1"></div>
+ <button class="act" onclick="send({action:'admin_create_discount',code:document.getElementById('dcode').value,percent:+document.getElementById('dpct').value,max_uses:+document.getElementById('dmax').value})">ساخت کد تخفیف</button></div>
+ <div class="card"><h3>🎁 ساخت کد هدیه</h3>
+ <input id="gcode" placeholder="کد (مثلاً GIFT50)"><div class="row"><input id="gamt" type="number" placeholder="مبلغ تومان" style="flex:1"><input id="gmax" type="number" placeholder="حداکثر استفاده" style="flex:1"></div>
+ <button class="act green" onclick="send({action:'admin_create_gift',code:document.getElementById('gcode').value,amount:+document.getElementById('gamt').value,max_uses:+document.getElementById('gmax').value||1})">ساخت کد هدیه</button></div><div id="plans"></div>
 <div class="card"><h3>➕ افزودن پلن</h3>
 <input id="pt" placeholder="عنوان پلن">
 <div class="row"><input id="pg" type="number" placeholder="حجم گیگ"><input id="pd" type="number" placeholder="روز"></div>
