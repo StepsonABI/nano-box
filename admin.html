@@ -464,7 +464,7 @@ function renderCust(){const q=v('search');
  ${u.is_reseller?'<span class="badge">نماینده</span>':''} ${u.banned?'<span class="badge">مسدود</span>':''}</div>`;}).join('');}
 renderCust();
 document.getElementById('ords').innerHTML='<tr><th>#</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th></tr>'+
- DATA.orders.map(o=>`<tr><td>${o.id}</td><td>${o.telegram_id}</td><td>${o.amount.toLocaleString()}</td><td><span class="badge">${o.status}</span></td></tr>`).join('');
+ DATA.orders.map(o=>`<tr><td>${o.id}</td><td>${o.telegram_id}</td><td>${o.amount.toLocaleString()}</td><td><span class="badge">${o.status}</span>${o.status==='pending_approval'?`<div class="row"><button class="act green" onclick="send({action:'admin_approve_order',order_id:${o.id}})">✅ تأیید</button><button class="act red" onclick="if(confirm('سفارش رد شود؟'))send({action:'admin_reject_order',order_id:${o.id}})">❌ رد</button></div>`:''}</td></tr>`).join('');
 document.getElementById('plans').innerHTML=DATA.plans.map(p=>
  `<div class="card"><b>${p.title}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${p.price.toLocaleString()} تومان (${p.id})</small>
  <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
