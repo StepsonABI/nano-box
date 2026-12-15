@@ -450,10 +450,10 @@ const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);
  const amt=delivered.filter(o=>new Date(o.created_at*1000).toISOString().slice(0,10)===key).reduce((a,o)=>a+o.amount,0);
  return {key,amt};});
 const max=Math.max(1,...days.map(d=>d.amt));
-document.getElementById('chart').innerHTML=days.map(d=>
- `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><small style="width:80px">${d.key.slice(5)}</small>
- <div style="height:16px;border-radius:6px;background:#0ea5e9;width:${Math.round(d.amt/max*55)}%"></div>
- <small>${d.amt.toLocaleString()}</small></div>`).join('');
+document.getElementById('chart').innerHTML='<div style="display:flex;align-items:flex-end;gap:8px;height:150px;direction:ltr">'+days.map(d=>
+ `<div style="flex:1;text-align:center"><small>${d.amt?d.amt.toLocaleString():''}</small>
+ <div style="height:${Math.max(4,Math.round(d.amt/max*100))}px;background:linear-gradient(#38bdf8,#2563eb);border-radius:8px 8px 0 0;margin-top:4px"></div>
+ <small>${d.key.slice(5)}</small></div>`).join('')+'</div>';
 function renderCust(){const q=v('search');
  document.getElementById('custs').innerHTML=DATA.users
  .filter(u=>!q||(u.first_name+u.username+u.telegram_id).includes(q))
