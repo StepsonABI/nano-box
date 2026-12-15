@@ -99,7 +99,388 @@ small{color:#93a4c8}
 </main>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-const DATA={"users":[{"telegram_id":0,"first_name":"x","username":"a","balance":0,"points":0,"is_reseller":0,"banned":0,"trial_used":0},{"telegram_id":758079268,"first_name":",¤° ḼṐḠḀṄ °¤,","username":"ALITAFFAKH","balance":0,"points":0,"is_reseller":0,"banned":0,"trial_used":0},{"telegram_id":7415893164,"first_name":"ȝՐԲԹՌ","username":"stepson_48","balance":9900,"points":0,"is_reseller":0,"banned":0,"trial_used":0},{"telegram_id":7776555339,"first_name":"son","username":"stepsonebi","balance":0,"points":0,"is_reseller":0,"banned":0,"trial_used":0},{"telegram_id":8331111557,"first_name":"خدا","username":"","balance":0,"points":0,"is_reseller":0,"banned":0,"trial_used":0}],"orders":[{"id":25,"telegram_id":7415893164,"plan_id":"p1","amount":420750,"status":"cancelled","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797334006,"suspended":0},{"id":24,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"cancelled","kind":"renewal","service_name":null,"expires_at":null,"created_at":1797333650,"suspended":0},{"id":23,"telegram_id":7415893164,"plan_id":"wallet","amount":100000,"status":"cancelled","kind":"wallet_charge","service_name":null,"expires_at":null,"created_at":1797332995,"suspended":0},{"id":22,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"delivered","kind":"purchase","service_name":"Erfanabdollahi","expires_at":1799923654,"created_at":1797331614,"suspended":0},{"id":21,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"rejected","kind":"purchase","service_name":"erfanabdollahi","expires_at":null,"created_at":1797331568,"suspended":0},{"id":20,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"deleted","kind":"purchase","service_name":"Ghhvvg","expires_at":1799899065,"created_at":1797307036,"suspended":0},{"id":19,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"deleted","kind":"purchase","service_name":"30","expires_at":1799898584,"created_at":1797306556,"suspended":0},{"id":18,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"rejected","kind":"purchase","service_name":"Zgbgrd","expires_at":null,"created_at":1797306388,"suspended":0},{"id":17,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"rejected","kind":"purchase","service_name":"Behroz","expires_at":null,"created_at":1797306332,"suspended":0},{"id":16,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"deleted","kind":"purchase","service_name":null,"expires_at":1799894531,"created_at":1797302507,"suspended":0},{"id":15,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"rejected","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797302368,"suspended":0},{"id":14,"telegram_id":0,"plan_id":"p1","amount":0,"status":"deleted","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797299767,"suspended":0},{"id":13,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"deleted","kind":"purchase","service_name":null,"expires_at":1799889408,"created_at":1797297388,"suspended":0},{"id":12,"telegram_id":758079268,"plan_id":"p1","amount":99000,"status":"delivered","kind":"purchase","service_name":null,"expires_at":1799889244,"created_at":1797297207,"suspended":0},{"id":11,"telegram_id":7415893164,"plan_id":"p2","amount":179000,"status":"deleted","kind":"purchase","service_name":null,"expires_at":1799888131,"created_at":1797294219,"suspended":0},{"id":10,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"cancelled","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797294165,"suspended":0},{"id":9,"telegram_id":8331111557,"plan_id":"p1","amount":99000,"status":"pending_approval","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797294017,"suspended":0},{"id":8,"telegram_id":8331111557,"plan_id":"p1","amount":99000,"status":"deleted","kind":"purchase","service_name":null,"expires_at":1799885953,"created_at":1797293919,"suspended":0},{"id":7,"telegram_id":8331111557,"plan_id":"trial","amount":0,"status":"approved","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797293835,"suspended":0},{"id":6,"telegram_id":7415893164,"plan_id":"trial","amount":0,"status":"approved","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797293779,"suspended":0},{"id":5,"telegram_id":7415893164,"plan_id":"trial","amount":0,"status":"approved","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797293772,"suspended":0},{"id":4,"telegram_id":7415893164,"plan_id":"trial","amount":0,"status":"approved","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797293754,"suspended":0},{"id":3,"telegram_id":758079268,"plan_id":"p1","amount":99000,"status":"delivered","kind":"purchase","service_name":null,"expires_at":1799885736,"created_at":1797293702,"suspended":0},{"id":2,"telegram_id":758079268,"plan_id":"p1","amount":99000,"status":"pending_approval","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797291335,"suspended":0},{"id":1,"telegram_id":7415893164,"plan_id":"p1","amount":99000,"status":"rejected","kind":"purchase","service_name":null,"expires_at":null,"created_at":1797290100,"suspended":0}],"plans":[{"id":"p1","title":"پلن ۱","gb":30,"days":30,"price":99000,"inbound_id":null,"category":"عمومی","panel_id":0}],"panels":[{"id":1,"name":"پنل اصلی","url":"95.182.80.25:8443","inbound_id":2,"extra_inbounds":"13,15,16","config_host":"mirajh.morteza1388m1122.ir","active":1,"is_default":0,"services":3,"delivered":3}]};
+const DATA={
+ "users": [
+  {
+   "telegram_id": 0,
+   "first_name": "x",
+   "username": "a",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 758079268,
+   "first_name": ",¤° ḼṐḠḀṄ °¤,",
+   "username": "ALITAFFAKH",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 7415893164,
+   "first_name": "",
+   "username": "",
+   "balance": 14900,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 7776555339,
+   "first_name": "son",
+   "username": "stepsonebi",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 8331111557,
+   "first_name": "خدا",
+   "username": "",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  }
+ ],
+ "orders": [
+  {
+   "id": 25,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 420750,
+   "status": "cancelled",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797334006,
+   "suspended": 0
+  },
+  {
+   "id": 24,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "cancelled",
+   "kind": "renewal",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797333650,
+   "suspended": 0
+  },
+  {
+   "id": 23,
+   "telegram_id": 7415893164,
+   "plan_id": "wallet",
+   "amount": 100000,
+   "status": "cancelled",
+   "kind": "wallet_charge",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797332995,
+   "suspended": 0
+  },
+  {
+   "id": 22,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "delivered",
+   "kind": "purchase",
+   "service_name": "Erfanabdollahi",
+   "expires_at": 1799923654,
+   "created_at": 1797331614,
+   "suspended": 0
+  },
+  {
+   "id": 21,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": "erfanabdollahi",
+   "expires_at": null,
+   "created_at": 1797331568,
+   "suspended": 0
+  },
+  {
+   "id": 20,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": "Ghhvvg",
+   "expires_at": 1799899065,
+   "created_at": 1797307036,
+   "suspended": 0
+  },
+  {
+   "id": 19,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": "30",
+   "expires_at": 1799898584,
+   "created_at": 1797306556,
+   "suspended": 0
+  },
+  {
+   "id": 18,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": "Zgbgrd",
+   "expires_at": null,
+   "created_at": 1797306388,
+   "suspended": 0
+  },
+  {
+   "id": 17,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": "Behroz",
+   "expires_at": null,
+   "created_at": 1797306332,
+   "suspended": 0
+  },
+  {
+   "id": 16,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799894531,
+   "created_at": 1797302507,
+   "suspended": 0
+  },
+  {
+   "id": 15,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797302368,
+   "suspended": 0
+  },
+  {
+   "id": 14,
+   "telegram_id": 0,
+   "plan_id": "p1",
+   "amount": 0,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797299767,
+   "suspended": 0
+  },
+  {
+   "id": 13,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799889408,
+   "created_at": 1797297388,
+   "suspended": 0
+  },
+  {
+   "id": 12,
+   "telegram_id": 758079268,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "delivered",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799889244,
+   "created_at": 1797297207,
+   "suspended": 0
+  },
+  {
+   "id": 11,
+   "telegram_id": 7415893164,
+   "plan_id": "p2",
+   "amount": 179000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799888131,
+   "created_at": 1797294219,
+   "suspended": 0
+  },
+  {
+   "id": 10,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "cancelled",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797294165,
+   "suspended": 0
+  },
+  {
+   "id": 9,
+   "telegram_id": 8331111557,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797294017,
+   "suspended": 0
+  },
+  {
+   "id": 8,
+   "telegram_id": 8331111557,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799885953,
+   "created_at": 1797293919,
+   "suspended": 0
+  },
+  {
+   "id": 7,
+   "telegram_id": 8331111557,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293835,
+   "suspended": 0
+  },
+  {
+   "id": 6,
+   "telegram_id": 7415893164,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293779,
+   "suspended": 0
+  },
+  {
+   "id": 5,
+   "telegram_id": 7415893164,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293772,
+   "suspended": 0
+  },
+  {
+   "id": 4,
+   "telegram_id": 7415893164,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293754,
+   "suspended": 0
+  },
+  {
+   "id": 3,
+   "telegram_id": 758079268,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "delivered",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799885736,
+   "created_at": 1797293702,
+   "suspended": 0
+  },
+  {
+   "id": 2,
+   "telegram_id": 758079268,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797291335,
+   "suspended": 0
+  },
+  {
+   "id": 1,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797290100,
+   "suspended": 0
+  }
+ ],
+ "plans": [
+  {
+   "id": "p1",
+   "title": "پلن ۱",
+   "gb": 30.0,
+   "days": 30,
+   "price": 99000,
+   "inbound_id": null,
+   "category": "عمومی",
+   "panel_id": 0
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "name": "پنل اصلی",
+   "url": "95.182.80.25:8443",
+   "inbound_id": 2,
+   "extra_inbounds": "13,15,16",
+   "config_host": "mirajh.morteza1388m1122.ir",
+   "active": 1,
+   "is_default": 0,
+   "services": 3,
+   "delivered": 3
+  }
+ ]
+};
 let delivered=[];
 const tg=window.Telegram&&window.Telegram.WebApp; if(tg){tg.ready();tg.expand();}
 function v(id){return document.getElementById(id).value.trim();}
