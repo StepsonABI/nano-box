@@ -48,8 +48,9 @@ small{color:#93a4c8}
 <div id="custs"></div><div id="custDetail"></div>
 <div class="card"><h3>👤 مدیریت مشتری</h3>
 <input id="uid" type="number" placeholder="آیدی عددی مشتری">
-<input id="amt" type="number" placeholder="مبلغ تغییر موجودی (منفی = کم)">
-<button class="act" onclick="send({action:'admin_adjust_balance',telegram_id:+v('uid'),amount:+v('amt')})">💰 تغییر موجودی</button>
+<input id="amt" type="number" placeholder="مبلغ موجودی (تومان)">
+<div class="row"><button class="act green" onclick="send({action:'admin_adjust_balance',telegram_id:+v('uid'),amount:Math.abs(+v('amt'))})">➕ افزایش موجودی</button>
+<button class="act red" onclick="send({action:'admin_adjust_balance',telegram_id:+v('uid'),amount:-Math.abs(+v('amt'))})">➖ کاهش موجودی</button></div>
 <div class="row"><button class="act" onclick="send({action:'admin_ban_user',telegram_id:+v('uid')})">🚫 مسدود/آزاد</button>
 <button class="act" onclick="send({action:'admin_reseller_user',telegram_id:+v('uid')})">💼 نماینده</button>
 <button class="act" onclick="send({action:'admin_reset_trial',telegram_id:+v('uid')})">🎁 ریست تست</button></div>
