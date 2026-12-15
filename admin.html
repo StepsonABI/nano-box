@@ -1,52 +1,471 @@
 <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>وب‌پنل nano_box</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>وب‌پنل nano_box</title>
 <style>
-body{font-family:Tahoma,sans-serif;background:#0b1226;color:#e8eefc;margin:0;padding:16px}
-h1{font-size:20px;color:#38bdf8}h2{font-size:16px;margin:0 0 10px}
-.card{background:#131c3a;border:1px solid #22315f;border-radius:14px;padding:14px;margin:12px 0}
-input{width:100%;box-sizing:border-box;background:#0b1226;color:#fff;border:1px solid #2b3d75;border-radius:10px;padding:10px;margin:5px 0}
-button{width:100%;background:#0ea5e9;color:#fff;border:0;border-radius:10px;padding:12px;margin:6px 0;font-size:15px}
-button.red{background:#dc2626}button.green{background:#16a34a}.row{display:flex;gap:8px}.row>*{flex:1}
+*{box-sizing:border-box}body{font-family:Tahoma,sans-serif;background:#0b1226;color:#e8eefc;margin:0}
+header{background:linear-gradient(135deg,#0ea5e9,#1d4ed8);padding:18px}
+header h1{margin:0;font-size:20px}header small{opacity:.85}
+nav{display:flex;gap:6px;padding:10px;position:sticky;top:0;background:#0b1226;z-index:5}
+nav button{flex:1;background:#131c3a;color:#cbd5e1;border:1px solid #22315f;border-radius:10px;padding:10px 4px}
+nav button.on{background:#0ea5e9;color:#fff}
+main{padding:0 12px 30px}.page{display:none}.page.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#131c3a;border:1px solid #22315f;border-radius:14px;padding:14px}
+.stat b{font-size:20px;color:#38bdf8;display:block}.stat span{color:#93a4c8;font-size:13px}
+.card{background:#131c3a;border:1px solid #22315f;border-radius:14px;padding:14px;margin:10px 0}
+input{width:100%;background:#0b1226;color:#fff;border:1px solid #2b3d75;border-radius:10px;padding:10px;margin:5px 0}
+button.act{width:100%;background:#0ea5e9;color:#fff;border:0;border-radius:10px;padding:11px;margin:5px 0}
+button.red{background:#dc2626}button.green{background:#16a34a}
+.row{display:flex;gap:8px}.row>*{flex:1}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 4px;border-bottom:1px solid #22315f;text-align:right}
+.badge{background:#1e3a5f;border-radius:20px;padding:2px 8px;font-size:12px}
 small{color:#93a4c8}
 </style></head><body>
-<h1>🌐 وب‌پنل مدیریت nano_box</h1>
-<small>فقط برای مدیریت — تغییرات داخل ربات اعمال و نتیجه آنجا اعلام می‌شود.</small>
+<header><h1>🌐 وب‌پنل مدیریت nano_box</h1><small>داشبورد • مشتری‌ها • سفارش‌ها • پلن‌ها</small></header>
+<nav>
+<button class="on" onclick="tab(this,'dash')">📊 داشبورد</button>
+<button onclick="tab(this,'cust')">👥 مشتری‌ها</button>
+<button onclick="tab(this,'ord')">🧾 سفارش‌ها</button>
+<button onclick="tab(this,'plan')">📦 پلن‌ها</button>
+</nav>
+<main>
+<section id="dash" class="page on"><div class="grid" id="stats"></div>
+<div class="card"><h3>فروش ۷ روز اخیر</h3><div id="chart"></div></div></section>
 
-<div class="card"><h2>➕ افزودن پلن</h2>
-<input id="pt" placeholder="عنوان پلن (مثلاً پلن ۲)">
-<div class="row"><input id="pg" type="number" placeholder="حجم گیگ"><input id="pd" type="number" placeholder="روز"></div>
-<input id="pp" type="number" placeholder="قیمت تومان">
-<button class="green" onclick="send({action:'admin_add_plan',title:v('pt'),gb:+v('pg'),days:+v('pd'),price:+v('pp')})">افزودن پلن</button>
-<input id="dp" placeholder="آیدی پلن برای حذف (مثلاً p1)">
-<button class="red" onclick="send({action:'admin_delete_plan',plan_id:v('dp')})">حذف پلن</button></div>
-
-<div class="card"><h2>💎 مدیریت سرویس مشتری</h2>
+<section id="cust" class="page">
+<input id="search" placeholder="🔍 جستجوی مشتری..." oninput="renderCust()">
+<div id="custs"></div>
+<div class="card"><h3>👤 مدیریت مشتری</h3>
+<input id="uid" type="number" placeholder="آیدی عددی مشتری">
+<input id="amt" type="number" placeholder="مبلغ تغییر موجودی (منفی = کم)">
+<button class="act" onclick="send({action:'admin_adjust_balance',telegram_id:+v('uid'),amount:+v('amt')})">💰 تغییر موجودی</button>
+<div class="row"><button class="act" onclick="send({action:'admin_ban_user',telegram_id:+v('uid')})">🚫 مسدود/آزاد</button>
+<button class="act" onclick="send({action:'admin_reseller_user',telegram_id:+v('uid')})">💼 نماینده</button>
+<button class="act" onclick="send({action:'admin_reset_trial',telegram_id:+v('uid')})">🎁 ریست تست</button></div>
+<input id="msg" placeholder="متن پیام به مشتری">
+<button class="act" onclick="send({action:'admin_message_user',telegram_id:+v('uid'),text:v('msg')})">✉️ ارسال پیام</button>
+<div class="row"><input id="mgb" type="number" placeholder="حجم سرویس دستی"><input id="mdays" type="number" placeholder="روز"></div>
+<button class="act green" onclick="send({action:'admin_manual_service',telegram_id:+v('uid'),gb:+v('mgb'),days:+v('mdays')})">🛠 ساخت سرویس دستی</button></div>
+<div class="card"><h3>💎 مدیریت سرویس</h3>
 <input id="oid" type="number" placeholder="شماره سفارش/سرویس">
 <div class="row"><input id="gb" type="number" placeholder="گیگ اضافه"><input id="days" type="number" placeholder="روز اضافه"></div>
-<button onclick="send({action:'admin_add_gb',order_id:+v('oid'),gb:+v('gb')})">➕ حجم اضافه</button>
-<button onclick="send({action:'admin_add_days',order_id:+v('oid'),days:+v('days')})">➕ روز اضافه</button>
-<button onclick="send({action:'admin_suspend_service',order_id:+v('oid')})">⏸ تعلیق / فعال‌سازی</button>
-<button class="red" onclick="if(confirm('سرویس حذف شود؟'))send({action:'admin_delete_service',order_id:+v('oid')})">🗑 حذف سرویس</button></div>
+<button class="act" onclick="send({action:'admin_add_gb',order_id:+v('oid'),gb:+v('gb')})">➕ حجم اضافه</button>
+<button class="act" onclick="send({action:'admin_add_days',order_id:+v('oid'),days:+v('days')})">➕ روز اضافه</button>
+<button class="act" onclick="send({action:'admin_suspend_service',order_id:+v('oid')})">⏸ تعلیق / فعال‌سازی</button>
+<button class="act red" onclick="if(confirm('سرویس حذف شود؟'))send({action:'admin_delete_service',order_id:+v('oid')})">🗑 حذف سرویس</button></div>
+</section>
 
-<div class="card"><h2>👤 مدیریت مشتری</h2>
-<input id="uid" type="number" placeholder="آیدی عددی مشتری">
-<input id="amt" type="number" placeholder="مبلغ تغییر موجودی (منفی = کم کردن)">
-<button onclick="send({action:'admin_adjust_balance',telegram_id:+v('uid'),amount:+v('amt')})">💰 تغییر موجودی</button>
-<div class="row">
-<button onclick="send({action:'admin_ban_user',telegram_id:+v('uid')})">🚫 مسدود/آزاد</button>
-<button onclick="send({action:'admin_reseller_user',telegram_id:+v('uid')})">💼 نماینده</button>
-<button onclick="send({action:'admin_reset_trial',telegram_id:+v('uid')})">🎁 ریست تست</button></div>
-<input id="msg" placeholder="متن پیام به مشتری">
-<button onclick="send({action:'admin_message_user',telegram_id:+v('uid'),text:v('msg')})">✉️ ارسال پیام</button>
-<div class="row"><input id="mgb" type="number" placeholder="حجم سرویس دستی"><input id="mdays" type="number" placeholder="روز"></div>
-<button class="green" onclick="send({action:'admin_manual_service',telegram_id:+v('uid'),gb:+v('mgb'),days:+v('mdays')})">🛠 ساخت سرویس دستی</button></div>
+<section id="ord" class="page"><div class="card"><table id="ords"></table></div></section>
 
+<section id="plan" class="page"><div id="plans"></div>
+<div class="card"><h3>➕ افزودن پلن</h3>
+<input id="pt" placeholder="عنوان پلن">
+<div class="row"><input id="pg" type="number" placeholder="حجم گیگ"><input id="pd" type="number" placeholder="روز"></div>
+<input id="pp" type="number" placeholder="قیمت تومان">
+<button class="act green" onclick="send({action:'admin_add_plan',title:v('pt'),gb:+v('pg'),days:+v('pd'),price:+v('pp')})">افزودن پلن</button></div>
+</section>
+<small>داده‌ها تا آخرین به‌روزرسانی پنل؛ تغییرات داخل ربات اعمال و نتیجه آنجا اعلام می‌شود.</small>
+</main>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-const tg=window.Telegram&&window.Telegram.WebApp;
-if(tg){tg.ready();tg.expand();}
+const DATA={
+ "users": [
+  {
+   "telegram_id": 0,
+   "first_name": "x",
+   "username": "a",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 758079268,
+   "first_name": ",¤° ḼṐḠḀṄ °¤,",
+   "username": "ALITAFFAKH",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 7415893164,
+   "first_name": "ȝՐԲԹՌ",
+   "username": "stepson_48",
+   "balance": 9900,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 7776555339,
+   "first_name": "son",
+   "username": "stepsonebi",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  },
+  {
+   "telegram_id": 8331111557,
+   "first_name": "خدا",
+   "username": "",
+   "balance": 0,
+   "points": 0,
+   "is_reseller": 0,
+   "banned": 0,
+   "trial_used": 0
+  }
+ ],
+ "orders": [
+  {
+   "id": 25,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 420750,
+   "status": "cancelled",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797334006,
+   "suspended": 0
+  },
+  {
+   "id": 24,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "cancelled",
+   "kind": "renewal",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797333650,
+   "suspended": 0
+  },
+  {
+   "id": 23,
+   "telegram_id": 7415893164,
+   "plan_id": "wallet",
+   "amount": 100000,
+   "status": "cancelled",
+   "kind": "wallet_charge",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797332995,
+   "suspended": 0
+  },
+  {
+   "id": 22,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "delivered",
+   "kind": "purchase",
+   "service_name": "Erfanabdollahi",
+   "expires_at": 1799923654,
+   "created_at": 1797331614,
+   "suspended": 0
+  },
+  {
+   "id": 21,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": "erfanabdollahi",
+   "expires_at": null,
+   "created_at": 1797331568,
+   "suspended": 0
+  },
+  {
+   "id": 20,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": "Ghhvvg",
+   "expires_at": 1799899065,
+   "created_at": 1797307036,
+   "suspended": 0
+  },
+  {
+   "id": 19,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": "30",
+   "expires_at": 1799898584,
+   "created_at": 1797306556,
+   "suspended": 0
+  },
+  {
+   "id": 18,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": "Zgbgrd",
+   "expires_at": null,
+   "created_at": 1797306388,
+   "suspended": 0
+  },
+  {
+   "id": 17,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": "Behroz",
+   "expires_at": null,
+   "created_at": 1797306332,
+   "suspended": 0
+  },
+  {
+   "id": 16,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799894531,
+   "created_at": 1797302507,
+   "suspended": 0
+  },
+  {
+   "id": 15,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797302368,
+   "suspended": 0
+  },
+  {
+   "id": 14,
+   "telegram_id": 0,
+   "plan_id": "p1",
+   "amount": 0,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797299767,
+   "suspended": 0
+  },
+  {
+   "id": 13,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799889408,
+   "created_at": 1797297388,
+   "suspended": 0
+  },
+  {
+   "id": 12,
+   "telegram_id": 758079268,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "delivered",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799889244,
+   "created_at": 1797297207,
+   "suspended": 0
+  },
+  {
+   "id": 11,
+   "telegram_id": 7415893164,
+   "plan_id": "p2",
+   "amount": 179000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799888131,
+   "created_at": 1797294219,
+   "suspended": 0
+  },
+  {
+   "id": 10,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "cancelled",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797294165,
+   "suspended": 0
+  },
+  {
+   "id": 9,
+   "telegram_id": 8331111557,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "pending_approval",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797294017,
+   "suspended": 0
+  },
+  {
+   "id": 8,
+   "telegram_id": 8331111557,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "deleted",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799885953,
+   "created_at": 1797293919,
+   "suspended": 0
+  },
+  {
+   "id": 7,
+   "telegram_id": 8331111557,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293835,
+   "suspended": 0
+  },
+  {
+   "id": 6,
+   "telegram_id": 7415893164,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293779,
+   "suspended": 0
+  },
+  {
+   "id": 5,
+   "telegram_id": 7415893164,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293772,
+   "suspended": 0
+  },
+  {
+   "id": 4,
+   "telegram_id": 7415893164,
+   "plan_id": "trial",
+   "amount": 0,
+   "status": "approved",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797293754,
+   "suspended": 0
+  },
+  {
+   "id": 3,
+   "telegram_id": 758079268,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "delivered",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": 1799885736,
+   "created_at": 1797293702,
+   "suspended": 0
+  },
+  {
+   "id": 2,
+   "telegram_id": 758079268,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "pending_approval",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797291335,
+   "suspended": 0
+  },
+  {
+   "id": 1,
+   "telegram_id": 7415893164,
+   "plan_id": "p1",
+   "amount": 99000,
+   "status": "rejected",
+   "kind": "purchase",
+   "service_name": null,
+   "expires_at": null,
+   "created_at": 1797290100,
+   "suspended": 0
+  }
+ ],
+ "plans": [
+  {
+   "id": "p1",
+   "title": "پلن ۱",
+   "gb": 30.0,
+   "days": 30,
+   "price": 99000,
+   "inbound_id": null,
+   "category": "عمومی"
+  }
+ ]
+};
+const tg=window.Telegram&&window.Telegram.WebApp; if(tg){tg.ready();tg.expand();}
 function v(id){return document.getElementById(id).value.trim();}
-function send(o){if(tg&&tg.sendData){tg.sendData(JSON.stringify(o));}else{alert('این پنل داخل تلگرام کار می‌کند.');}}
-</script>
-</body></html>
+function send(o){if(tg&&tg.sendData)tg.sendData(JSON.stringify(o));else alert('داخل تلگرام بازش کن.');}
+function tab(b,id){document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById(id).classList.add('on');}
+const delivered=DATA.orders.filter(o=>o.status==='delivered');
+const sales=delivered.reduce((a,o)=>a+o.amount,0);
+document.getElementById('stats').innerHTML=
+ [['کل مشتری',DATA.users.length],['سرویس فعال',delivered.length],
+  ['فروش کل',sales.toLocaleString()+' تومان'],['کل سفارش',DATA.orders.length]]
+ .map(x=>`<div class="stat"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
+const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);
+ const key=d.toISOString().slice(0,10);
+ const amt=delivered.filter(o=>new Date(o.created_at*1000).toISOString().slice(0,10)===key).reduce((a,o)=>a+o.amount,0);
+ return {key,amt};});
+const max=Math.max(1,...days.map(d=>d.amt));
+document.getElementById('chart').innerHTML=days.map(d=>
+ `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><small style="width:80px">${d.key.slice(5)}</small>
+ <div style="height:16px;border-radius:6px;background:#0ea5e9;width:${Math.round(d.amt/max*55)}%"></div>
+ <small>${d.amt.toLocaleString()}</small></div>`).join('');
+function renderCust(){const q=v('search');
+ document.getElementById('custs').innerHTML=DATA.users
+ .filter(u=>!q||(u.first_name+u.username+u.telegram_id).includes(q))
+ .map(u=>{const svc=delivered.filter(o=>o.telegram_id===u.telegram_id).length;
+ return `<div class="card" onclick="document.getElementById('uid').value=${u.telegram_id}">
+ <b>${u.first_name||''}</b> ${u.username?'@'+u.username:''}<br>
+ <small>آیدی: ${u.telegram_id} • موجودی: ${u.balance.toLocaleString()} تومان • امتیاز: ${u.points} • سرویس فعال: ${svc}</small>
+ ${u.is_reseller?'<span class="badge">نماینده</span>':''} ${u.banned?'<span class="badge">مسدود</span>':''}</div>`;}).join('');}
+renderCust();
+document.getElementById('ords').innerHTML='<tr><th>#</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th></tr>'+
+ DATA.orders.map(o=>`<tr><td>${o.id}</td><td>${o.telegram_id}</td><td>${o.amount.toLocaleString()}</td><td><span class="badge">${o.status}</span></td></tr>`).join('');
+document.getElementById('plans').innerHTML=DATA.plans.map(p=>
+ `<div class="card"><b>${p.title}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${p.price.toLocaleString()} تومان (${p.id})</small>
+ <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
+</script></body></html>
