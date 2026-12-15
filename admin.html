@@ -462,7 +462,11 @@ const DATA={
    "url": "95.182.80.25:8443",
    "inbound_id": 2,
    "extra_inbounds": "13,15,16",
-   "active": 1
+   "config_host": "mirajh.morteza1388m1122.ir",
+   "active": 1,
+   "is_default": 0,
+   "services": 3,
+   "delivered": 3
   }
  ]
 };
@@ -521,9 +525,20 @@ document.getElementById('plans').innerHTML=DATA.plans.map(p=>
  <div class="row"><input id="pd${p.id}" type="number" value="${p.days}" style="flex:1"><input id="pp${p.id}" type="number" value="${p.price}" style="flex:1"><input id="ppn${p.id}" type="number" value="${p.panel_id||0}" placeholder="شماره پنل" style="width:80px"></div>
  <button class="act" onclick="send({action:'admin_edit_plan',plan_id:'${p.id}',title:document.getElementById('pt${p.id}').value,gb:+document.getElementById('pg${p.id}').value,days:+document.getElementById('pd${p.id}').value,price:+document.getElementById('pp${p.id}').value,panel_id:+document.getElementById('ppn${p.id}').value})">✏️ ویرایش پلن</button>
  <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
+function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 document.getElementById('panelList').innerHTML=(DATA.panels&&DATA.panels.length?DATA.panels.map(pn=>
- `<div class="card"><b>${pn.active?'✅':'⏸'} #${pn.id} ${pn.name||''}</b><br>
- <small>🌐 ${pn.url||'-'} | اینباند ${pn.inbound_id}${pn.extra_inbounds?' + '+pn.extra_inbounds:''} | ${pn.active?'فعال':'غیرفعال'}</small>
+ `<div class="card"><b>${pn.active?'✅':'⏸'} #${pn.id} ${esc(pn.name)}${pn.is_default?' ⭐ پیش‌فرض':''}</b><br>
+ <small>🌐 ${esc(pn.url)||'-'} | اینباند ${pn.inbound_id}${pn.extra_inbounds?' + '+esc(pn.extra_inbounds):''} | ${pn.active?'فعال':'غیرفعال'}</small><br>
+ <small>💎 ${pn.services||0} سرویس فعال | ✅ ${pn.delivered||0} تحویل‌شده</small>
+ <div class="row"><input id="en${pn.id}" value="${esc(pn.name)}" placeholder="نام پنل" style="flex:1">
+ <input id="ei${pn.id}" type="number" value="${pn.inbound_id||''}" placeholder="اینباند" style="width:90px"></div>
+ <input id="ex${pn.id}" value="${esc(pn.extra_inbounds)}" placeholder="اینباندهای اضافی (13,15)">
+ <input id="eh${pn.id}" value="${esc(pn.config_host)}" placeholder="دامنه کانفیگ" dir="ltr">
+ <input id="es${pn.id}" placeholder="لینک ساب جدید (خالی = بدون تغییر، حذف = پاک کردن)" dir="ltr">
+ <input id="ep${pn.id}" type="password" placeholder="رمز جدید (خالی = بدون تغییر)">
+ <button class="act" onclick="send({action:'admin_edit_panel',panel_id:${pn.id},name:v('en${pn.id}'),inbound_id:+v('ei${pn.id}'),extra_inbounds:v('ex${pn.id}'),config_host:v('eh${pn.id}'),sub_base:v('es${pn.id}'),password:document.getElementById('ep${pn.id}').value})">✏️ ویرایش پنل</button>
+ <div class="row"><button class="act" onclick="send({action:'admin_test_panel',panel_id:${pn.id}})">🧪 تست اتصال</button>
+ ${pn.is_default?'<button class="act" disabled>⭐ پیش‌فرضه</button>':`<button class="act" onclick="send({action:'admin_set_default_panel',panel_id:${pn.id}})">⭐ پیش‌فرض کن</button>`}</div>
  <div class="row"><button class="act" onclick="send({action:'admin_toggle_panel',panel_id:${pn.id}})">${pn.active?'⏸ غیرفعال کن':'▶️ فعال کن'}</button>
  <button class="act red" onclick="if(confirm('پنل حذف شود؟ سرویس‌های روی این پنل دیگه از ربات مدیریت نمی‌شن.'))send({action:'admin_delete_panel',panel_id:${pn.id}})">🗑 حذف پنل</button></div></div>`).join('')
  :'<div class="card">پنلی ثبت نشده.</div>');
