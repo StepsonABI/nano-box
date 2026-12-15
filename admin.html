@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وب‌پنل nano_box</title>
+<style>
+body{font-family:Tahoma,sans-serif;background:#0b1226;color:#e8eefc;margin:0;padding:16px}
+h1{font-size:20px;color:#38bdf8}h2{font-size:16px;margin:0 0 10px}
+.card{background:#131c3a;border:1px solid #22315f;border-radius:14px;padding:14px;margin:12px 0}
+input{width:100%;box-sizing:border-box;background:#0b1226;color:#fff;border:1px solid #2b3d75;border-radius:10px;padding:10px;margin:5px 0}
+button{width:100%;background:#0ea5e9;color:#fff;border:0;border-radius:10px;padding:12px;margin:6px 0;font-size:15px}
+button.red{background:#dc2626}button.green{background:#16a34a}.row{display:flex;gap:8px}.row>*{flex:1}
+small{color:#93a4c8}
+</style></head><body>
+<h1>🌐 وب‌پنل مدیریت nano_box</h1>
+<small>فقط برای مدیریت — تغییرات داخل ربات اعمال و نتیجه آنجا اعلام می‌شود.</small>
+
+<div class="card"><h2>➕ افزودن پلن</h2>
+<input id="pt" placeholder="عنوان پلن (مثلاً پلن ۲)">
+<div class="row"><input id="pg" type="number" placeholder="حجم گیگ"><input id="pd" type="number" placeholder="روز"></div>
+<input id="pp" type="number" placeholder="قیمت تومان">
+<button class="green" onclick="send({action:'admin_add_plan',title:v('pt'),gb:+v('pg'),days:+v('pd'),price:+v('pp')})">افزودن پلن</button>
+<input id="dp" placeholder="آیدی پلن برای حذف (مثلاً p1)">
+<button class="red" onclick="send({action:'admin_delete_plan',plan_id:v('dp')})">حذف پلن</button></div>
+
+<div class="card"><h2>💎 مدیریت سرویس مشتری</h2>
+<input id="oid" type="number" placeholder="شماره سفارش/سرویس">
+<div class="row"><input id="gb" type="number" placeholder="گیگ اضافه"><input id="days" type="number" placeholder="روز اضافه"></div>
+<button onclick="send({action:'admin_add_gb',order_id:+v('oid'),gb:+v('gb')})">➕ حجم اضافه</button>
+<button onclick="send({action:'admin_add_days',order_id:+v('oid'),days:+v('days')})">➕ روز اضافه</button>
+<button onclick="send({action:'admin_suspend_service',order_id:+v('oid')})">⏸ تعلیق / فعال‌سازی</button>
+<button class="red" onclick="if(confirm('سرویس حذف شود؟'))send({action:'admin_delete_service',order_id:+v('oid')})">🗑 حذف سرویس</button></div>
+
+<div class="card"><h2>👤 مدیریت مشتری</h2>
+<input id="uid" type="number" placeholder="آیدی عددی مشتری">
+<input id="amt" type="number" placeholder="مبلغ تغییر موجودی (منفی = کم کردن)">
+<button onclick="send({action:'admin_adjust_balance',telegram_id:+v('uid'),amount:+v('amt')})">💰 تغییر موجودی</button>
+<div class="row">
+<button onclick="send({action:'admin_ban_user',telegram_id:+v('uid')})">🚫 مسدود/آزاد</button>
+<button onclick="send({action:'admin_reseller_user',telegram_id:+v('uid')})">💼 نماینده</button>
+<button onclick="send({action:'admin_reset_trial',telegram_id:+v('uid')})">🎁 ریست تست</button></div>
+<input id="msg" placeholder="متن پیام به مشتری">
+<button onclick="send({action:'admin_message_user',telegram_id:+v('uid'),text:v('msg')})">✉️ ارسال پیام</button>
+<div class="row"><input id="mgb" type="number" placeholder="حجم سرویس دستی"><input id="mdays" type="number" placeholder="روز"></div>
+<button class="green" onclick="send({action:'admin_manual_service',telegram_id:+v('uid'),gb:+v('mgb'),days:+v('mdays')})">🛠 ساخت سرویس دستی</button></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+const tg=window.Telegram&&window.Telegram.WebApp;
+if(tg){tg.ready();tg.expand();}
+function v(id){return document.getElementById(id).value.trim();}
+function send(o){if(tg&&tg.sendData){tg.sendData(JSON.stringify(o));}else{alert('این پنل داخل تلگرام کار می‌کند.');}}
+</script>
+</body></html>
