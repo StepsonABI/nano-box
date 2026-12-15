@@ -4269,7 +4269,7 @@
 <div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="sheet">
     <h3 id="sheetTitle">تأیید خرید</h3>
-    <p style="margin:0;color:var(--muted);font-size:14.5px;line-height:1.9">ادامه پرداخت و تحویل کانفیگ داخل ربات انجام می‌شود.</p>
+    <p style="margin:0;color:var(--muted);font-size:14.5px;line-height:1.9">مبلغ نهایی، ادامه پرداخت و تحویل کانفیگ داخل ربات تأیید می‌شود.</p>
     <div class="rows" id="sheetRows"></div>
     <div class="sheet-btns">
       <button class="btn btn-ghost" type="button" id="sheetCancel">انصراف</button>
@@ -4325,26 +4325,46 @@
   function inTelegram(){
     return !!(tg && typeof tg.sendData === "function" && tg.initData);
   }
-  function b64u(str){
-    var bytes = new TextEncoder().encode(str || "");
-    var bin = ""; bytes.forEach(function(b){ bin += String.fromCharCode(b); });
-    return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"").slice(0,40);
+  function b64u(str, maxLen, allowTruncate){
+    var text = str || "";
+    while (true) {
+      for (var pad = 0; pad < 16; pad++) {
+        var bytes = new TextEncoder().encode(" ".repeat(pad) + text);
+        var bin = ""; bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+        var enc = btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+        if (enc.indexOf("-") === -1 && enc.length <= maxLen) return enc;
+        if (enc.length > maxLen) break;
+      }
+      if (!allowTruncate || !text) return null;
+      text = Array.from(text).slice(0, -1).join("");
+    }
   }
   function send(payload){
     if (tg) {
       haptic("medium");
       if (inTelegram()) { try { tg.sendData(JSON.stringify(payload)); return true; } catch(e) {} }
-      var start = "app-home";
-      if (payload.action === "buy_plan") start = "app-buy-" + (payload.plan_id||"p1") + "-" + b64u(payload.config_name);
-      else if (payload.action === "buy_custom") start = "app-custom-" + payload.gb + "-" + payload.days + "-" + b64u(payload.config_name);
+      var start = "app-home", warn = "";
+      if (payload.action === "buy_plan") start = "app-buy-" + (payload.plan_id||"p1") + "-" + (b64u(payload.config_name, 40, true) || "");
+      else if (payload.action === "buy_custom") start = "app-custom-" + payload.gb + "-" + payload.days + "-" + (b64u(payload.config_name, 40, true) || "");
       else if (payload.action === "trial") start = "app-trial";
-      else if (payload.action === "gift") start = "app-gift-" + b64u(payload.code);
-      else if (payload.action === "support") start = "app-support";
+      else if (payload.action === "gift") {
+        var enc = b64u(payload.code, 55, false);
+        if (enc !== null) start = "app-gift-" + enc;
+        else warn = "این کد هدیه از این مسیر قابل ارسال نیست؛ داخل ربات از دکمه «ثبت کد هدیه» واردش کن.";
+      }
+      else if (payload.action === "support") {
+        start = "app-support";
+        if (payload.text) warn = "متن پیامت از این مسیر ارسال نشد؛ داخل ربات دوباره بنویسش.";
+      }
       else if (payload.action === "my_services") start = "app-my";
       else if (payload.action === "wallet") start = "app-wallet";
       var url = BOT_URL + "?start=" + start;
-      if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
-      setTimeout(function(){ if (tg.close) tg.close(); }, 300);
+      var openBot = function(){
+        if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+        setTimeout(function(){ if (tg.close) tg.close(); }, 300);
+      };
+      if (warn) { toast(warn, 5000); setTimeout(openBot, 2600); }
+      else openBot();
       return true;
     }
     toast('این کار داخل تلگرام انجام می‌شود. در حال باز کردن ربات nano_box…<br><a href="' + BOT_URL + '" target="_blank" rel="noopener">اگر باز نشد، اینجا بزن</a>', 6000);
@@ -4484,11 +4504,15 @@
   $("copyInvite").addEventListener("click", function(){
     var input = $("inviteLink");
     function done(){ toast("لینک دعوت کپی شد ✅"); haptic("medium"); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(input.value).then(done, function(){ input.select(); document.execCommand("copy"); done(); });
-    } else {
-      input.select(); document.execCommand("copy"); done();
+    function fallback(){
+      input.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch(e) {}
+      if (ok) done(); else toast("کپی نشد؛ لینک را دستی کپی کن.");
     }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value).then(done, fallback);
+    } else fallback();
   });
 })();
 </script>
