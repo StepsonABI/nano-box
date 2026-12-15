@@ -471,7 +471,9 @@ function showCust(uid){const u=DATA.users.find(x=>x.telegram_id===uid);
  <div class="row"><button class="act" onclick="send({action:'admin_suspend_service',order_id:${o.id}})">⏸ تعلیق/فعال</button>
  <button class="act red" onclick="if(confirm('حذف شود؟'))send({action:'admin_delete_service',order_id:${o.id}})">🗑 حذف</button></div>
  <div class="row"><button class="act green" onclick="send({action:'admin_add_gb',order_id:${o.id},gb:10})">➕ ۱۰ گیگ</button>
- <button class="act green" onclick="send({action:'admin_add_days',order_id:${o.id},days:30})">➕ ۳۰ روز</button></div></div>`).join('')
+ <button class="act green" onclick="send({action:'admin_add_days',order_id:${o.id},days:30})">➕ ۳۰ روز</button></div>
+ <div class="row"><button class="act red" onclick="if(confirm('۱۰ گیگ کم شود؟'))send({action:'admin_add_gb',order_id:${o.id},gb:-10})">➖ ۱۰ گیگ</button>
+ <button class="act red" onclick="if(confirm('۳۰ روز کم شود؟'))send({action:'admin_add_days',order_id:${o.id},days:-30})">➖ ۳۰ روز</button></div></div>`).join('')
  :'<small>سرویس فعالی ندارد.</small>')+'</div>';
  document.getElementById('custDetail').scrollIntoView({behavior:'smooth'});}
 function renderOrd(f){document.getElementById('ords').innerHTML='<tr><th>#</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th></tr>'+
