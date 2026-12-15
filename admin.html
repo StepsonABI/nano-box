@@ -33,7 +33,7 @@ small{color:#93a4c8}
 
 <section id="cust" class="page">
 <input id="search" placeholder="🔍 جستجوی مشتری..." oninput="renderCust()">
-<div id="custs"></div>
+<div id="custs"></div><div id="custDetail"></div>
 <div class="card"><h3>👤 مدیریت مشتری</h3>
 <input id="uid" type="number" placeholder="آیدی عددی مشتری">
 <input id="amt" type="number" placeholder="مبلغ تغییر موجودی (منفی = کم)">
@@ -54,7 +54,7 @@ small{color:#93a4c8}
 <button class="act red" onclick="if(confirm('سرویس حذف شود؟'))send({action:'admin_delete_service',order_id:+v('oid')})">🗑 حذف سرویس</button></div>
 </section>
 
-<section id="ord" class="page"><div class="card"><table id="ords"></table></div></section>
+<section id="ord" class="page"><div class="row" style="margin:10px 0"><button class="act" onclick="renderOrd('')">همه</button><button class="act" onclick="renderOrd('pending_approval')">در انتظار تأیید</button><button class="act" onclick="renderOrd('delivered')">تحویل‌شده</button></div><div class="card"><table id="ords"></table></div></section>
 
 <section id="plan" class="page"><div id="plans"></div>
 <div class="card"><h3>➕ افزودن پلن</h3>
@@ -458,13 +458,25 @@ function renderCust(){const q=v('search');
  document.getElementById('custs').innerHTML=DATA.users
  .filter(u=>!q||(u.first_name+u.username+u.telegram_id).includes(q))
  .map(u=>{const svc=delivered.filter(o=>o.telegram_id===u.telegram_id).length;
- return `<div class="card" onclick="document.getElementById('uid').value=${u.telegram_id}">
+ return `<div class="card" onclick="showCust(${u.telegram_id})">
  <b>${u.first_name||''}</b> ${u.username?'@'+u.username:''}<br>
  <small>آیدی: ${u.telegram_id} • موجودی: ${u.balance.toLocaleString()} تومان • امتیاز: ${u.points} • سرویس فعال: ${svc}</small>
  ${u.is_reseller?'<span class="badge">نماینده</span>':''} ${u.banned?'<span class="badge">مسدود</span>':''}</div>`;}).join('');}
 renderCust();
-document.getElementById('ords').innerHTML='<tr><th>#</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th></tr>'+
- DATA.orders.map(o=>`<tr><td>${o.id}</td><td>${o.telegram_id}</td><td>${o.amount.toLocaleString()}</td><td><span class="badge">${o.status}</span>${o.status==='pending_approval'?`<div class="row"><button class="act green" onclick="send({action:'admin_approve_order',order_id:${o.id}})">✅ تأیید</button><button class="act red" onclick="if(confirm('سفارش رد شود؟'))send({action:'admin_reject_order',order_id:${o.id}})">❌ رد</button></div>`:''}</td></tr>`).join('');
+function showCust(uid){const u=DATA.users.find(x=>x.telegram_id===uid);
+ document.getElementById('uid').value=uid;
+ const svc=DATA.orders.filter(o=>o.telegram_id===uid&&o.status==='delivered');
+ document.getElementById('custDetail').innerHTML='<div class="card"><h3>👤 '+(u.first_name||'')+'</h3>'+
+ (svc.length?svc.map(o=>`<div class="card">💎 سرویس #${o.id} — ${o.plan_id}<br><small>${o.expires_at?Math.max(0,Math.floor((o.expires_at-Date.now()/1000)/86400))+' روز مانده':''} ${o.suspended?'⏸ تعلیق‌شده':'✅ فعال'}</small>
+ <div class="row"><button class="act" onclick="send({action:'admin_suspend_service',order_id:${o.id}})">⏸ تعلیق/فعال</button>
+ <button class="act red" onclick="if(confirm('حذف شود؟'))send({action:'admin_delete_service',order_id:${o.id}})">🗑 حذف</button></div>
+ <div class="row"><button class="act green" onclick="send({action:'admin_add_gb',order_id:${o.id},gb:10})">➕ ۱۰ گیگ</button>
+ <button class="act green" onclick="send({action:'admin_add_days',order_id:${o.id},days:30})">➕ ۳۰ روز</button></div></div>`).join('')
+ :'<small>سرویس فعالی ندارد.</small>')+'</div>';
+ document.getElementById('custDetail').scrollIntoView({behavior:'smooth'});}
+function renderOrd(f){document.getElementById('ords').innerHTML='<tr><th>#</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th></tr>'+
+ DATA.orders.filter(o=>!f||o.status===f).map(o=>`<tr><td>${o.id}</td><td>${o.telegram_id}</td><td>${o.amount.toLocaleString()}</td><td><span class="badge">${o.status}</span>${o.status==='pending_approval'?`<div class="row"><button class="act green" onclick="send({action:'admin_approve_order',order_id:${o.id}})">✅ تأیید</button><button class="act red" onclick="if(confirm('سفارش رد شود؟'))send({action:'admin_reject_order',order_id:${o.id}})">❌ رد</button></div>`:''}</td></tr>`).join('');}
+renderOrd('');
 document.getElementById('plans').innerHTML=DATA.plans.map(p=>
  `<div class="card"><b>${p.title}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${p.price.toLocaleString()} تومان (${p.id})</small>
  <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
