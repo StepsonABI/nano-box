@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>⭐ لیست اسم‌ها</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f0f14;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;padding:14px 12px 30px}
+h1{font-size:20px;text-align:center;margin:6px 0 14px}
+#search{width:100%;padding:13px 16px;border-radius:14px;border:1px solid #2c2c38;background:#1a1a23;color:#fff;font-size:16px;outline:none;margin-bottom:14px}
+#search:focus{border-color:#e91e63}
+#count{text-align:center;color:#9a9aad;font-size:13px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(5,1fr)}}
+.card{background:#1a1a23;border:1px solid #262633;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .12s}
+.card:active{transform:scale(.96)}
+.ph{aspect-ratio:3/4;width:100%;position:relative;background:linear-gradient(135deg,#3a1c4d,#7b1e4f)}
+.ph img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:52px;font-weight:bold;color:#ffb3d1}
+.ph.noimg .fallback{display:flex}
+.name{padding:9px 6px;font-size:13px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+#empty{display:none;text-align:center;color:#9a9aad;padding:40px 0}
+#backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10}
+#sheet{display:none;position:fixed;left:0;right:0;bottom:0;z-index:11;background:#17171f;border-top:1px solid #2c2c38;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+#sheet h2{font-size:19px;text-align:center;margin-bottom:14px;direction:ltr}
+.sites{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sites a{display:block;text-align:center;padding:13px 6px;border-radius:13px;background:#23232f;color:#fff;text-decoration:none;font-size:15px;border:1px solid #30303f;direction:ltr}
+.sites a:active{background:#e91e63}
+#close{width:100%;margin-top:12px;padding:13px;border:none;border-radius:13px;background:#2c2c38;color:#fff;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>⭐ لیست اسم‌ها</h1>
+<input id="search" type="search" placeholder="🔎 جستجوی اسم…" autocomplete="off">
+<div id="count"></div>
+<div class="grid" id="grid"></div>
+<div id="empty">❌ اسمی پیدا نشد</div>
+<div id="backdrop"></div>
+<div id="sheet"><h2 id="sheetName"></h2><div class="sites" id="sites"></div><button id="close">⬅️ بازگشت</button></div>
+<script>
+try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}}catch(e){}
+var DATA=[{"name": "adel bye", "img": "https://globalzonetoday.com/wp-content/uploads/Adel-Bye-1.jpg"}, {"name": "AliceAtwood", "img": "https://www.xporn.gg/contents/models/46449/46449-1953.png"}, {"name": "AlifieKush", "img": null}, {"name": "Alita Angel", "img": "https://leakyfans.com/onlyfans/alita-angel/giRxnQV0zk/alita-angel-thumbnail.webp"}, {"name": "Baby Kitten", "img": null}, {"name": "Bella Gray", "img": "https://cdni.pinkrabbitpdx.com/460/7/613/59874642/59874642_009_1801.jpg"}, {"name": "BelleNiko", "img": "https://xceleb.net/wp-content/uploads/2025/06/Belleniko-13.jpg"}, {"name": "Brooke Tilli", "img": "https://www.daymoms.com/wp-content/uploads/2024/10/Impact-of-Brooke-Tilli.jpg"}, {"name": "Coco Lovelock", "img": "https://image.tmdb.org/t/p/h632/ldPRvjOTD8ovi8tQqLyOiVHl590.jpg"}, {"name": "COCONEY", "img": "https://wikiindetail.com/wp-content/uploads/2025/03/COCONEY-Wiki.webp"}, {"name": "Crystal_White_off", "img": "https://image.tmdb.org/t/p/w500/wdcPuO3VC6n9xxQtGaQlwMtho8X.jpg"}, {"name": "Dakota Tyler", "img": "https://orah.co/wp-content/uploads/2024/09/dakota-tyler2.webp"}, {"name": "Demi Hawks", "img": "https://i.ytimg.com/vi/ynM1uasChbo/maxresdefault.jpg"}, {"name": "Diana Rider", "img": "https://sweetsliv.com/wp-content/uploads/2024/03/1-32.webp"}, {"name": "DollHole", "img": null}, {"name": "Dolly Little", "img": "https://globalzonetoday.com/wp-content/uploads/2021/12/Dolly_Little.jpg"}, {"name": "Ellie_Wild", "img": null}, {"name": "Estie Kay", "img": "https://centrogirls.com/wp-content/uploads/2025/09/Estie-Kay.webp"}, {"name": "Eva Barbie", "img": "https://image.tmdb.org/t/p/w470_and_h470_face/7IjCpF2sh9KfOgXtGWWta3zCwU6.jpg"}, {"name": "Hazel Moore", "img": "https://media.themoviedb.org/t/p/w500/bqe1x1mIMCBbSY97tcodFRCKGgi.jpg"}, {"name": "Hot Pearl", "img": "https://c.xn----itbkgb9adccau2a.tv/contents/models/hot-pearl.jpg"}, {"name": "Indigo Sin", "img": "https://creatorlovers.com/i/of/ps/320/i/indigo-sin-free.0.webp"}, {"name": "Jamie Young Official", "img": "https://superstarsculture.com/wp-content/uploads/2020/05/Jamie-Young-1.jpg"}, {"name": "Kate Kuray", "img": "https://i.pinimg.com/736x/8a/6c/8d/8a6c8d0ca69050e2b40ff00f1cc4565f.jpg"}, {"name": "Kenzie Reeves", "img": "https://www.themoviedb.org/t/p/original/p9XsEdDclbK84YmHICJ3srYDGZG.jpg"}, {"name": "Lexi Lore", "img": "https://image.tmdb.org/t/p/w470_and_h470_face/jLHrL1k63MfwXri1v62hGv3yLUT.jpg"}, {"name": "Lil karina", "img": "https://globalzonetoday.com/wp-content/uploads/Lil-Karina-1.jpg"}, {"name": "Lindsey Lane", "img": "https://celebritate.com/wp-content/uploads/2023/06/Lindsey-Lane.jpg"}, {"name": "Lottie Magne", "img": "https://image.tmdb.org/t/p/w470_and_h470_face/owpSHp3PgR789XwLfQmKDvYdiFZ.jpg"}, {"name": "Marcy Abadir", "img": "https://globalzonetoday.com/wp-content/uploads/Marcy-Abadir.jpg"}, {"name": "Margo Von Teese", "img": "https://image.tmdb.org/t/p/w470_and_h470_face/37FrLyBdxcVWc1CRF7u1AQOYPnG.jpg"}, {"name": "Maria Kazi", "img": "https://globalzonetoday.com/wp-content/uploads/Maria-Kazi.jpg"}, {"name": "Maya Woulfe", "img": "https://image.tmdb.org/t/p/original/1NL5pgYPWyejpZporfaiiIlN1HZ.jpg"}, {"name": "Melanie Marie", "img": "https://image.tmdb.org/t/p/w500/nmnraVjY4tbcKOdUYlt2xpqFu3G.jpg"}, {"name": "Mia Cheers", "img": "https://image.tmdb.org/t/p/w300/ar4del9b4FVnhTMCBQSPpOZTvFx.jpg"}, {"name": "Minxx Marley", "img": "https://image.tmdb.org/t/p/w500/dS5hS5JzBffnWXQY1DKAjvQ7IMA.jpg"}, {"name": "Molly Little", "img": "https://image.tmdb.org/t/p/w500/xbawr3EPig87yctkUWH5gOh7kYW.jpg"}, {"name": "Mottly little", "img": null}, {"name": "Myra Glasford", "img": "https://globalmagzone.com/wp-content/uploads/2026/11/Add_WHITE_TEXT_PRINT_SHIRT_on__1-1.webp"}, {"name": "Myra Moans", "img": "https://image.tmdb.org/t/p/h632/boj1aXGbIvWVoh6eUpZibh80DYT.jpg"}, {"name": "mysaaat", "img": "https://img.coomer.st/thumbnail/data/6e/7d/6e7df27161b620d13e2525d95ffda958740ae669794b7e73d9c31a9fbc9db5b8.jpg"}, {"name": "NoLube", "img": null}, {"name": "PinaXpress", "img": null}, {"name": "Polly White", "img": "https://t.y7im.sbs/Uploads/newsallpic/2025-05-31/Pci31999386.webp"}, {"name": "Polly Yangs", "img": "https://image.tmdb.org/t/p/w470_and_h470_face/yZWmZCRguE4j22aKHUyyTwYbD28.jpg"}, {"name": "Porn Force", "img": null}, {"name": "Pretty Mary", "img": "https://c.xn----itbkgb9adccau2a.tv/contents/models/pretty-mary.webp"}, {"name": "Sasha Paige", "img": "https://image.tmdb.org/t/p/w500/wQDLxVh0rBX9XWBi0vwLpCCQPqA.jpg"}, {"name": "shinaryen", "img": "https://globalzonetoday.com/wp-content/uploads/2021/11/Tania-Shinaryen-1.jpg"}, {"name": "Sia Lust", "img": "https://babesbio.com/uploads/t/sia-lust.webp"}, {"name": "Stefany", "img": null}, {"name": "Stephanie Moon", "img": "https://image.tmdb.org/t/p/h632/8LNb0jFEe3BgmOITKED4WFd73Kk.jpg"}, {"name": "Sweet Nymph", "img": null}, {"name": "Thelymia", "img": null}, {"name": "Tim_Monster_Cock", "img": "https://4kxhamster.com/storage/taxonomy/amateurs/55/tim-monster-cock3-avatar.webp"}, {"name": "Tina hot", "img": null}, {"name": "Tiny Angel", "img": "https://telefan.ru/img/tinyangelx_bot"}];
+var SITES=[["🔥 Pornhub", "https://www.pornhub.com/video/search?search={q}"], ["🎬 XVideos", "https://www.xvideos.com/tags/{d}"], ["📺 XNXX", "https://www.xnxx.com/tags/{d}"], ["🐹 xHamster", "https://xhamster.com/search/{q}"], ["🔴 RedTube", "https://www.redtube.com/?search={q}"], ["▶️ YouPorn", "https://www.youporn.com/search/?query={q}"], ["💥 SpankBang", "https://spankbang.com/s/{q}/"], ["🎞 Eporner", "https://www.eporner.com/search/{d}/"], ["🍿 TNAFlix", "https://www.tnaflix.com/search?what={q}"], ["🦖 PornTrex", "https://www.porntrex.com/search/{d}/"], ["🐝 Beeg", "https://beeg.com/tags/{d}"], ["✨ HQPorner", "https://hqporner.com/?q={q}"]];
+var grid=document.getElementById('grid'),count=document.getElementById('count'),empty=document.getElementById('empty');
+function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function render(list){
+  grid.innerHTML='';
+  list.forEach(function(item){
+    var card=document.createElement('div');card.className='card';
+    var ph=document.createElement('div');ph.className='ph'+(item.img?'':' noimg');
+    if(item.img){
+      var img=document.createElement('img');img.src=item.img;img.alt=item.name;img.loading='lazy';img.referrerPolicy='no-referrer';
+      img.onerror=function(){ph.classList.add('noimg');img.remove();};
+      ph.appendChild(img);
+    }
+    var fb=document.createElement('div');fb.className='fallback';fb.textContent=item.name.charAt(0).toUpperCase();ph.appendChild(fb);
+    var nm=document.createElement('div');nm.className='name';nm.textContent=item.name;
+    card.appendChild(ph);card.appendChild(nm);
+    card.onclick=function(){openSheet(item.name);};
+    grid.appendChild(card);
+  });
+  count.textContent=list.length+' اسم';
+  empty.style.display=list.length?'none':'block';
+}
+function openSheet(name){
+  document.getElementById('sheetName').textContent='⭐ '+name;
+  var q=encodeURIComponent(name.toLowerCase()).replace(/%20/g,'+'),d=slug(name);
+  var box=document.getElementById('sites');box.innerHTML='';
+  SITES.forEach(function(s){
+    var a=document.createElement('a');
+    a.href=s[1].replace('{q}',q).replace('{d}',d);
+    a.target='_blank';a.rel='noopener noreferrer';a.textContent=s[0];
+    box.appendChild(a);
+  });
+  document.getElementById('backdrop').style.display='block';
+  document.getElementById('sheet').style.display='block';
+}
+function closeSheet(){
+  document.getElementById('backdrop').style.display='none';
+  document.getElementById('sheet').style.display='none';
+}
+document.getElementById('close').onclick=closeSheet;
+document.getElementById('backdrop').onclick=closeSheet;
+document.getElementById('search').addEventListener('input',function(e){
+  var q=e.target.value.trim().toLowerCase();
+  render(DATA.filter(function(i){return i.name.toLowerCase().indexOf(q)>-1;}));
+});
+render(DATA);
+</script>
+</body>
+</html>
