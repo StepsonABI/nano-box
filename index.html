@@ -594,6 +594,7 @@
   function send(payload){
     if (tg && tg.initData) {
       haptic("medium");
+      try { tg.sendData(JSON.stringify(payload)); return true; } catch(e) {}
       var start = "app-home";
       if (payload.action === "buy_plan") start = "app-buy-" + (payload.plan_id||"p1") + "-" + b64u(payload.config_name);
       else if (payload.action === "buy_custom") start = "app-custom-" + payload.gb + "-" + payload.days + "-" + b64u(payload.config_name);
