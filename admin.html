@@ -20,12 +20,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 4px;b
 .badge{background:#1e3a5f;border-radius:20px;padding:2px 8px;font-size:12px}
 small{color:#93a4c8}
 </style></head><body>
-<header><h1>🌐 وب‌پنل مدیریت nano_box</h1><small>داشبورد • مشتری‌ها • سفارش‌ها • پلن‌ها</small></header>
+<header><h1>🌐 وب‌پنل مدیریت nano_box</h1><small>داشبورد • مشتری‌ها • سفارش‌ها • پلن‌ها • پنل‌ها</small></header>
 <nav>
 <button class="on" onclick="tab(this,'dash')">📊 داشبورد</button>
 <button onclick="tab(this,'cust')">👥 مشتری‌ها</button>
 <button onclick="tab(this,'ord')">🧾 سفارش‌ها</button>
 <button onclick="tab(this,'plan')">📦 پلن‌ها</button>
+<button onclick="tab(this,'panels')">🖥 پنل‌ها</button>
 </nav>
 <main>
 <section id="dash" class="page on"><div class="grid" id="stats"></div>
@@ -71,6 +72,17 @@ small{color:#93a4c8}
 <div class="row"><input id="pg" type="number" placeholder="حجم گیگ"><input id="pd" type="number" placeholder="روز"></div>
 <input id="pp" type="number" placeholder="قیمت تومان">
 <button class="act green" onclick="send({action:'admin_add_plan',title:v('pt'),gb:+v('pg'),days:+v('pd'),price:+v('pp')})">افزودن پلن</button></div>
+</section>
+<section id="panels" class="page"><div id="panelList"></div>
+<div class="card"><h3>➕ افزودن پنل سنایی</h3>
+<input id="pn_name" placeholder="نام پنل (مثلاً پنل آلمان)">
+<input id="pn_url" placeholder="آدرس پنل (https://...:2053/base)" dir="ltr">
+<div class="row"><input id="pn_user" placeholder="یوزرنیم پنل" style="flex:1"><input id="pn_pass" type="password" placeholder="رمز پنل" style="flex:1"></div>
+<div class="row"><input id="pn_inb" type="number" placeholder="شماره اینباند" style="flex:1"><input id="pn_extra" placeholder="اینباندهای اضافی (13,15)" style="flex:1"></div>
+<input id="pn_host" placeholder="دامنه کانفیگ (اختیاری)" dir="ltr">
+<input id="pn_sub" placeholder="آدرس پایه لینک اشتراک (اختیاری)" dir="ltr">
+<button class="act green" onclick="send({action:'admin_add_panel',name:v('pn_name'),url:v('pn_url'),username:v('pn_user'),password:v('pn_pass'),inbound_id:+v('pn_inb'),extra_inbounds:v('pn_extra'),config_host:v('pn_host'),sub_base:v('pn_sub')})">🖥 افزودن پنل</button>
+<small>رمز فقط داخل ربات ذخیره می‌شه و توی این صفحه نمایش داده نمی‌شه. برای وصل کردن پلن به پنل، توی ویرایش پلن شماره پنل رو بزن.</small></div>
 </section>
 <small>داده‌ها تا آخرین به‌روزرسانی پنل؛ تغییرات داخل ربات اعمال و نتیجه آنجا اعلام می‌شود.</small>
 </main>
@@ -439,7 +451,18 @@ const DATA={
    "days": 30,
    "price": 99000,
    "inbound_id": null,
-   "category": "عمومی"
+   "category": "عمومی",
+   "panel_id": 0
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "name": "پنل اصلی",
+   "url": "95.182.80.25:8443",
+   "inbound_id": 2,
+   "extra_inbounds": "13,15,16",
+   "active": 1
   }
  ]
 };
@@ -495,7 +518,13 @@ renderOrd('');
 document.getElementById('plans').innerHTML=DATA.plans.map(p=>
  `<div class="card"><b>${p.title}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${p.price.toLocaleString()} تومان (${p.id})</small>
  <div class="row"><input id="pt${p.id}" value="${p.title}" style="flex:1"><input id="pg${p.id}" type="number" value="${p.gb}" style="width:70px"></div>
- <div class="row"><input id="pd${p.id}" type="number" value="${p.days}" style="flex:1"><input id="pp${p.id}" type="number" value="${p.price}" style="flex:1"></div>
- <button class="act" onclick="send({action:'admin_edit_plan',plan_id:'${p.id}',title:document.getElementById('pt${p.id}').value,gb:+document.getElementById('pg${p.id}').value,days:+document.getElementById('pd${p.id}').value,price:+document.getElementById('pp${p.id}').value})">✏️ ویرایش پلن</button>
+ <div class="row"><input id="pd${p.id}" type="number" value="${p.days}" style="flex:1"><input id="pp${p.id}" type="number" value="${p.price}" style="flex:1"><input id="ppn${p.id}" type="number" value="${p.panel_id||0}" placeholder="شماره پنل" style="width:80px"></div>
+ <button class="act" onclick="send({action:'admin_edit_plan',plan_id:'${p.id}',title:document.getElementById('pt${p.id}').value,gb:+document.getElementById('pg${p.id}').value,days:+document.getElementById('pd${p.id}').value,price:+document.getElementById('pp${p.id}').value,panel_id:+document.getElementById('ppn${p.id}').value})">✏️ ویرایش پلن</button>
  <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
+document.getElementById('panelList').innerHTML=(DATA.panels&&DATA.panels.length?DATA.panels.map(pn=>
+ `<div class="card"><b>${pn.active?'✅':'⏸'} #${pn.id} ${pn.name||''}</b><br>
+ <small>🌐 ${pn.url||'-'} | اینباند ${pn.inbound_id}${pn.extra_inbounds?' + '+pn.extra_inbounds:''} | ${pn.active?'فعال':'غیرفعال'}</small>
+ <div class="row"><button class="act" onclick="send({action:'admin_toggle_panel',panel_id:${pn.id}})">${pn.active?'⏸ غیرفعال کن':'▶️ فعال کن'}</button>
+ <button class="act red" onclick="if(confirm('پنل حذف شود؟ سرویس‌های روی این پنل دیگه از ربات مدیریت نمی‌شن.'))send({action:'admin_delete_panel',panel_id:${pn.id}})">🗑 حذف پنل</button></div></div>`).join('')
+ :'<div class="card">پنلی ثبت نشده.</div>');
 </script></body></html>
