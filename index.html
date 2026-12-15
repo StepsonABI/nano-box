@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>مینی‌اپ nano_box</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#040918; --bg2:#07122e; --card:rgba(16,32,72,.72); --card2:rgba(10,22,52,.9);
+    --line:rgba(94,178,255,.22); --line2:rgba(94,178,255,.38);
+    --text:#eef5ff; --muted:#9db6dd; --faint:#6f8ab8;
+    --blue:#2f8cff; --cyan:#22d3ee; --neon:#38bdf8; --violet:#7c6cff;
+    --green:#2ee6a8; --amber:#ffc857; --red:#ff7a90;
+    --radius:20px;
+    --shadow:0 18px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(94,178,255,.06) inset;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Vazirmatn",Tahoma,system-ui,sans-serif; color:var(--text);
+    background:
+      radial-gradient(720px 420px at 85% -80px, rgba(47,140,255,.34), transparent 62%),
+      radial-gradient(620px 420px at 8% 12%, rgba(34,211,238,.16), transparent 60%),
+      radial-gradient(900px 600px at 50% 115%, rgba(124,108,255,.18), transparent 62%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 42%);
+    background-attachment:fixed;
+    min-height:100dvh;
+  }
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  button,input,summary{min-height:44px}
+  .wrap{max-width:580px;margin:0 auto;padding:18px 16px 118px}
+
+  /* ---------- header / hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:28px;
+    padding:24px 20px 20px;background:linear-gradient(150deg,rgba(24,58,128,.85),rgba(7,18,46,.92) 58%,rgba(10,32,76,.9));
+    box-shadow:var(--shadow);
+  }
+  .hero::before{content:"";position:absolute;inset:-40% -20% auto;height:280px;
+    background:radial-gradient(closest-side,rgba(56,189,248,.5),transparent);filter:blur(28px);pointer-events:none}
+  .hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:radial-gradient(rgba(147,211,255,.55) 1px,transparent 1.4px);background-size:26px 26px;
+    -webkit-mask-image:linear-gradient(180deg,#000,transparent 62%);mask-image:linear-gradient(180deg,#000,transparent 62%)}
+  .hero-in{position:relative;z-index:1}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:68px;height:68px;flex:0 0 68px;border-radius:20px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#1d6fe8,#0a2f73);border:1px solid rgba(147,211,255,.55);
+    box-shadow:0 0 26px rgba(56,189,248,.55),0 12px 26px rgba(0,0,0,.4)}
+  .logo svg{width:46px;height:46px}
+  .brand h1{margin:0;font-size:30px;font-weight:900;letter-spacing:.2px;direction:ltr;text-align:right;line-height:1.1}
+  .brand h1 span{color:var(--cyan)}
+  .slogan{margin:4px 0 0;color:#c6dcff;font-size:15px;font-weight:500}
+  .hello{margin:18px 0 0;font-size:15px;color:var(--muted)}
+  .hello b{color:#fff}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;
+    color:#bfe6ff;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.35)}
+  .badge svg{width:15px;height:15px;flex:0 0 15px}
+  .hero-cta{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:18px}
+  .hero-cta .btn{white-space:nowrap;font-size:15.5px;padding-inline:10px}
+
+  /* ---------- buttons ---------- */
+  .btn{border:0;border-radius:16px;padding:13px 16px;font-weight:800;font-size:16px;color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+    transition:transform .12s ease,filter .12s ease}
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:20px;height:20px;flex:0 0 20px}
+  .btn-primary{background:linear-gradient(135deg,var(--blue),var(--cyan));box-shadow:0 10px 26px rgba(34,163,238,.42)}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-ghost{background:rgba(94,178,255,.12);border:1px solid var(--line2);color:#d8ecff}
+  .btn-green{background:linear-gradient(135deg,#0dbd83,#2ee6a8);color:#04241a;box-shadow:0 10px 26px rgba(46,230,168,.3)}
+  .btn-block{width:100%}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
+
+  /* ---------- sections / cards ---------- */
+  section{margin-top:26px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 12px}
+  .sec-head h2{margin:0;font-size:20px;font-weight:900}
+  .sec-head p{margin:0;color:var(--faint);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+  .card + .card{margin-top:12px}
+
+  .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .quick button{
+    border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:18px;
+    padding:16px 14px;text-align:right;display:flex;flex-direction:column;gap:4px;min-height:92px;box-shadow:var(--shadow)}
+  .quick button:active{transform:scale(.98)}
+  .quick .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-bottom:4px;
+    background:rgba(47,140,255,.18);border:1px solid var(--line2);color:var(--cyan)}
+  .quick .ic svg{width:21px;height:21px}
+  .quick b{font-size:16px}
+  .quick span{font-size:13px;color:var(--muted);line-height:1.6}
+
+  .features{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .feature{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .feature svg{width:22px;height:22px;color:var(--cyan)}
+  .feature b{display:block;margin-top:8px;font-size:15px}
+  .feature span{display:block;margin-top:3px;font-size:13px;color:var(--muted);line-height:1.7}
+
+  /* ---------- plan ---------- */
+  .plan{position:relative;overflow:hidden}
+  .plan::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--violet))}
+  .plan-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .plan-name{margin:0;font-size:19px;font-weight:900}
+  .plan-sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .tag{flex:0 0 auto;background:rgba(255,200,87,.15);color:var(--amber);border:1px solid rgba(255,200,87,.4);
+    font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:999px}
+  .plan-specs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+  .spec{background:rgba(4,12,32,.55);border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}
+  .spec b{display:block;font-size:19px;font-weight:900;color:#fff}
+  .spec span{font-size:12.5px;color:var(--faint)}
+  .price-row{display:flex;align-items:baseline;gap:8px;margin:2px 0 14px}
+  .price{font-size:28px;font-weight:900;color:var(--cyan)}
+  .price-row span{color:var(--muted);font-size:14px}
+
+  label.field{display:block;margin:0 0 12px}
+  label.field > span{display:block;font-size:14px;font-weight:700;margin-bottom:7px;color:#d8ecff}
+  label.field > span small{color:var(--faint);font-weight:500}
+  .input{width:100%;border:1px solid var(--line2);background:rgba(4,12,32,.65);color:#fff;border-radius:14px;
+    padding:12px 14px;font-size:16px;outline:none}
+  .input::placeholder{color:#5f7cab}
+  .input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.22)}
+  textarea.input{min-height:96px;resize:vertical;line-height:1.8}
+  .err{display:none;margin:-4px 0 12px;color:var(--red);font-size:13.5px;font-weight:700}
+  .err.show{display:block}
+  .hint{margin:10px 2px 0;color:var(--faint);font-size:13px;line-height:1.8}
+
+  /* ---------- custom builder ---------- */
+  .gb-display{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 2px}
+  .gb-num{font-size:52px;font-weight:900;line-height:1;color:#fff;text-shadow:0 0 26px rgba(56,189,248,.65)}
+  .gb-display span{color:var(--muted);font-weight:700}
+  .slider-row{direction:ltr;padding:10px 2px 0}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:999px;
+    background:linear-gradient(90deg,var(--cyan) var(--fill,8%),rgba(94,178,255,.22) var(--fill,8%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;margin-top:-10px;
+    background:#fff;border:4px solid var(--blue);box-shadow:0 0 18px rgba(56,189,248,.8);cursor:pointer}
+  input[type=range]::-moz-range-track{height:10px;border-radius:999px;background:rgba(94,178,255,.22)}
+  input[type=range]::-moz-range-progress{height:10px;border-radius:999px;background:var(--cyan)}
+  input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--blue);
+    box-shadow:0 0 18px rgba(56,189,248,.8);cursor:pointer}
+  .slider-marks{display:flex;justify-content:space-between;color:var(--faint);font-size:12.5px;direction:ltr;padding:0 2px}
+  .quick-gb{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .chip{border:1px solid var(--line2);background:rgba(94,178,255,.1);color:#d8ecff;border-radius:999px;
+    padding:8px 16px;font-weight:800;font-size:14px;min-height:40px}
+  .chip.on{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff;border-color:transparent}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .seg button{border:1px solid var(--line2);background:rgba(4,12,32,.55);color:var(--muted);border-radius:14px;
+    padding:11px 6px;font-weight:800;font-size:15px}
+  .seg button.on{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff;border-color:transparent;
+    box-shadow:0 8px 20px rgba(34,163,238,.35)}
+  .total-box{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px dashed var(--line2);
+    border-radius:16px;padding:14px 16px;margin:14px 0;background:rgba(34,211,238,.07)}
+  .total-box span{color:var(--muted);font-size:14px;font-weight:700}
+  .total-box b{font-size:24px;font-weight:900;color:var(--cyan);white-space:nowrap}
+  .total-box small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px}
+
+  /* ---------- invite / tutorial / faq ---------- */
+  .invite-row{display:flex;gap:8px}
+  .invite-row .input{direction:ltr;text-align:left;font-size:13.5px;padding:12px 10px}
+  .invite-row .btn{flex:0 0 auto;padding:12px 18px}
+  .steps{margin:0;padding:0;list-style:none;counter-reset:step}
+  .steps li{position:relative;padding:0 44px 16px 0;color:var(--muted);line-height:1.9;font-size:15px}
+  .steps li:last-child{padding-bottom:2px}
+  .steps li::before{counter-increment:step;content:counter(step);position:absolute;right:0;top:1px;
+    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff;
+    background:linear-gradient(135deg,var(--blue),var(--cyan));box-shadow:0 6px 16px rgba(34,163,238,.4)}
+  .steps li b{color:#fff}
+  .app-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .app-tabs button{border:1px solid var(--line2);background:rgba(4,12,32,.55);color:var(--muted);border-radius:14px;
+    padding:11px 6px;font-weight:800;font-size:15px}
+  .app-tabs button.on{background:rgba(47,140,255,.25);color:#fff;border-color:var(--cyan)}
+  .app-panel[hidden]{display:none}
+
+  details{border:1px solid var(--line);background:var(--card);border-radius:16px;overflow:hidden}
+  details + details{margin-top:9px}
+  summary{list-style:none;cursor:pointer;padding:15px 16px;font-weight:800;font-size:15.5px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"";flex:0 0 10px;width:10px;height:10px;border-left:2.5px solid var(--cyan);
+    border-bottom:2.5px solid var(--cyan);transform:rotate(-45deg);transition:transform .2s;margin-left:4px}
+  details[open] summary::after{transform:rotate(135deg)}
+  details .a{padding:0 16px 16px;color:var(--muted);line-height:1.95;font-size:14.5px}
+
+  /* ---------- views & bottom nav ---------- */
+  .view[hidden]{display:none}
+  .view{animation:fade .22s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.view{animation:none}html{scroll-behavior:auto}}
+  .bottom-nav{
+    position:fixed;inset-inline:0;bottom:0;z-index:40;
+    padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(5,12,32,.88);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+  .bottom-nav-in{max-width:580px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .bottom-nav button{border:0;background:transparent;color:var(--faint);border-radius:14px;padding:8px 2px 6px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px;font-weight:800;min-height:56px;white-space:nowrap}
+  .bottom-nav button svg{width:23px;height:23px}
+  .bottom-nav button.on{color:#fff;background:linear-gradient(135deg,rgba(47,140,255,.35),rgba(34,211,238,.25));
+    box-shadow:0 0 0 1px var(--line2) inset}
+
+  /* ---------- toast & sheet ---------- */
+  .toast{position:fixed;inset-inline:16px;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    z-index:60;max-width:548px;margin:0 auto;background:#0b1e47;border:1px solid var(--line2);color:#eaf4ff;
+    border-radius:16px;padding:14px 16px;font-size:14.5px;line-height:1.85;box-shadow:var(--shadow);
+    opacity:0;pointer-events:none;transform:translateY(10px);transition:.25s ease;text-align:center}
+  .toast.show{opacity:1;transform:none}
+  .toast a{color:var(--cyan);font-weight:800}
+  .scrim{position:fixed;inset:0;z-index:50;background:rgba(2,6,20,.68);backdrop-filter:blur(3px);
+    display:none;align-items:flex-end;justify-content:center}
+  .scrim.show{display:flex}
+  .sheet{width:100%;max-width:580px;background:linear-gradient(180deg,#0d2150,#07122e);border:1px solid var(--line2);
+    border-bottom:0;border-radius:26px 26px 0 0;padding:22px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    animation:up .25s ease}
+  @keyframes up{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+  .sheet h3{margin:0 0 6px;font-size:19px;font-weight:900}
+  .sheet .rows{margin:14px 0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .sheet .row{display:flex;justify-content:space-between;gap:14px;padding:12px 15px;background:rgba(4,12,32,.5);font-size:15px}
+  .sheet .row + .row{border-top:1px solid var(--line)}
+  .sheet .row span{color:var(--muted)}
+  .sheet .row b{color:#fff}
+  .sheet .row.total b{color:var(--cyan);font-size:18px}
+  .sheet-btns{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+  .foot{margin-top:30px;text-align:center;color:var(--faint);font-size:13px;line-height:2}
+  .foot a{color:var(--cyan);text-decoration:none;font-weight:700;padding:6px 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= خانه ================= -->
+  <div class="view" id="view-home">
+    <header class="hero">
+      <div class="hero-in">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none"><rect x="12" y="20" width="40" height="32" rx="10" fill="#123a7d" stroke="#7dd3fc" stroke-width="3"/><line x1="32" y1="20" x2="32" y2="10" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="8" r="4" fill="#22d3ee"/><circle cx="23" cy="34" r="4.5" fill="#22d3ee"/><circle cx="41" cy="34" r="4.5" fill="#22d3ee"/><path d="M24 45c3 3 13 3 16 0" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/><rect x="6" y="30" width="6" height="12" rx="3" fill="#2f8cff"/><rect x="52" y="30" width="6" height="12" rx="3" fill="#2f8cff"/></svg>
+          </div>
+          <div>
+            <h1>nano<span>_box</span></h1>
+            <p class="slogan">اینترنت آزاد، سریع و بدون قطعی</p>
+          </div>
+        </div>
+        <p class="hello" id="hello">سلام! به فروشگاه nano_box خوش آمدی 👋</p>
+        <div class="badges">
+          <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>تحویل آنی</span>
+          <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>چند لوکیشن در یک لینک</span>
+          <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>اتصال پایدار</span>
+        </div>
+        <div class="hero-cta">
+          <button class="btn btn-primary" type="button" data-go="buy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg>
+            خرید سرویس
+          </button>
+          <button class="btn btn-green" type="button" id="trialBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 2.5-2.5c0 1.4 2 2.5 2 2.5zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5c0 1.4-2 2.5-2 2.5z"/></svg>
+            تست رایگان
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section aria-label="دسترسی سریع">
+      <div class="sec-head"><h2>دسترسی سریع</h2></div>
+      <div class="quick">
+        <button type="button" id="myServicesBtn">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+          <b>سرویس‌های من</b><span>مشاهده حجم و تاریخ انقضای سرویس‌ها</span>
+        </button>
+        <button type="button" id="walletBtn">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><path d="M16.5 14.5h.01"/></svg></span>
+          <b>کیف پول</b><span>موجودی و شارژ کیف پول</span>
+        </button>
+        <button type="button" data-go="custom">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg></span>
+          <b>سرویس دلخواه</b><span>حجم و مدت را خودت انتخاب کن</span>
+        </button>
+        <button type="button" data-go="support">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></span>
+          <b>پشتیبانی</b><span>پیام، آموزش اتصال و سؤال‌های پرتکرار</span>
+        </button>
+      </div>
+    </section>
+
+    <section aria-label="چرا nano_box">
+      <div class="sec-head"><h2>چرا nano_box؟</h2></div>
+      <div class="features">
+        <div class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
+          <b>تحویل آنی</b><span>بلافاصله بعد از پرداخت، کانفیگ و لینک اشتراک را دریافت می‌کنی.</span>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+          <b>چند کانفیگ، یک لینک</b><span>یک لینک اشتراک داری و چند کانفیگ داخل آن؛ اگر یکی کند شد، بعدی را انتخاب کن.</span>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>
+          <b>QR کد آماده</b><span>برای کانفیگ و لینک اشتراک QR می‌گیری تا راحت‌تر به برنامه اضافه‌اش کنی.</span>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+          <b>هشدار انقضا</b><span>قبل از تمام شدن حجم یا مدت سرویس، ربات بهت خبر می‌دهد تا تمدید کنی.</span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="دعوت از دوستان">
+      <div class="sec-head"><h2>دعوت از دوستان</h2><p>لینک اختصاصی تو</p></div>
+      <div class="card">
+        <p style="margin:0 0 12px;color:var(--muted);line-height:1.9;font-size:14.5px">این لینک را برای دوستانت بفرست تا مستقیم وارد ربات nano_box شوند.</p>
+        <div class="invite-row">
+          <input class="input" id="inviteLink" readonly value="https://t.me/config_v2ray2_robot" aria-label="لینک دعوت">
+          <button class="btn btn-primary" type="button" id="copyInvite">کپی لینک</button>
+        </div>
+        <p class="hint" id="inviteHint">لینک اختصاصی با شناسه تو، داخل تلگرام ساخته می‌شود.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= خرید ================= -->
+  <div class="view" id="view-buy" hidden>
+    <section style="margin-top:4px" aria-label="پلن‌ها">
+      <div class="sec-head"><h2>پلن‌های آماده</h2><p>پرداخت و تحویل داخل ربات</p></div>
+      <div class="card plan">
+        <div class="plan-top">
+          <div>
+            <h3 class="plan-name">پلن ۱</h3>
+            <p class="plan-sub">مناسب استفاده روزمره و شبکه‌های اجتماعی</p>
+          </div>
+          <span class="tag">پیشنهاد فروشگاه</span>
+        </div>
+        <div class="plan-specs">
+          <div class="spec"><b>۳۰ گیگ</b><span>حجم</span></div>
+          <div class="spec"><b>۳۰ روز</b><span>مدت</span></div>
+          <div class="spec"><b>آنی</b><span>تحویل</span></div>
+        </div>
+        <div class="price-row"><span class="price">۹۹٬۰۰۰</span><span>تومان</span></div>
+        <label class="field">
+          <span>اسم کانفیگ <small>(اختیاری — مثلاً: گوشی من)</small></span>
+          <input class="input" id="planConfigName" maxlength="40" placeholder="اگر خالی بماند، خودکار ساخته می‌شود">
+        </label>
+        <button class="btn btn-primary btn-block" type="button" id="buyPlanBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg>
+          خرید پلن ۱
+        </button>
+        <p class="hint">با زدن خرید، ادامه کار (پرداخت و دریافت کانفیگ) داخل ربات انجام می‌شود.</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px;font-size:17px;font-weight:900">اول تست کن، بعد بخر</h3>
+        <p style="margin:0 0 14px;color:var(--muted);line-height:1.9;font-size:14.5px">تست رایگان بگیر و سرعت و پایداری اتصال را روی اینترنت خودت امتحان کن.</p>
+        <button class="btn btn-green btn-block" type="button" id="trialBtn2">دریافت تست رایگان</button>
+      </div>
+    </section>
+
+    <section aria-label="کد هدیه">
+      <div class="sec-head"><h2>کد هدیه داری؟</h2></div>
+      <div class="card">
+        <label class="field">
+          <span>کد هدیه</span>
+          <input class="input" id="giftCode" maxlength="64" placeholder="کد را اینجا وارد کن" autocomplete="off">
+        </label>
+        <p class="err" id="giftErr">اول کد هدیه را وارد کن.</p>
+        <button class="btn btn-ghost btn-block" type="button" id="giftBtn">ثبت کد هدیه</button>
+      </div>
+    </section>
+
+    <section aria-label="سرویس دلخواه">
+      <div class="card" style="text-align:center;padding:22px 18px">
+        <h3 style="margin:0 0 6px;font-size:17px;font-weight:900">حجم بیشتری می‌خواهی؟</h3>
+        <p style="margin:0 0 14px;color:var(--muted);line-height:1.9;font-size:14.5px">از ۱۰ تا ۵۰۰ گیگ، با مدت دلخواه، سرویس خودت را بساز.</p>
+        <button class="btn btn-primary" type="button" data-go="custom">ساخت سرویس دلخواه</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= سرویس دلخواه ================= -->
+  <div class="view" id="view-custom" hidden>
+    <section style="margin-top:4px" aria-label="سازنده سرویس دلخواه">
+      <div class="sec-head"><h2>سرویس دلخواه</h2><p>هر گیگ ۵٬۰۰۰ تومان</p></div>
+      <div class="card">
+        <div class="gb-display"><span class="gb-num" id="gbNum">۵۰</span><span>گیگابایت</span></div>
+        <div class="slider-row">
+          <input type="range" id="gbSlider" min="10" max="500" step="5" value="50" aria-label="حجم به گیگابایت">
+          <div class="slider-marks"><span>10 GB</span><span>500 GB</span></div>
+        </div>
+        <div class="quick-gb" id="quickGb">
+          <button class="chip" type="button" data-gb="10">۱۰ گیگ</button>
+          <button class="chip" type="button" data-gb="30">۳۰ گیگ</button>
+          <button class="chip" type="button" data-gb="50">۵۰ گیگ</button>
+          <button class="chip" type="button" data-gb="100">۱۰۰ گیگ</button>
+          <button class="chip" type="button" data-gb="200">۲۰۰ گیگ</button>
+          <button class="chip" type="button" data-gb="500">۵۰۰ گیگ</button>
+        </div>
+
+        <label class="field" style="margin-top:18px"><span>مدت سرویس</span></label>
+        <div class="seg" id="daysSeg" role="group" aria-label="مدت سرویس">
+          <button type="button" data-days="30" class="on">۳۰ روز</button>
+          <button type="button" data-days="60">۶۰ روز</button>
+          <button type="button" data-days="90">۹۰ روز</button>
+        </div>
+
+        <label class="field">
+          <span>اسم کانفیگ <small>(اختیاری)</small></span>
+          <input class="input" id="customConfigName" maxlength="40" placeholder="مثلاً: لپ‌تاپ">
+        </label>
+
+        <div class="total-box">
+          <div><span>مبلغ قابل پرداخت</span><small id="totalDetail">۵۰ گیگ × ۵٬۰۰۰ تومان — ۳۰ روزه</small></div>
+          <b id="totalPrice">۲۵۰٬۰۰۰ تومان</b>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="button" id="buyCustomBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg>
+          خرید این سرویس
+        </button>
+        <p class="hint">قیمت بر اساس حجم محاسبه می‌شود و ادامه پرداخت داخل ربات انجام می‌شود.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= پشتیبانی ================= -->
+  <div class="view" id="view-support" hidden>
+    <section style="margin-top:4px" aria-label="آموزش اتصال">
+      <div class="sec-head"><h2>آموزش اتصال</h2><p>در کمتر از یک دقیقه</p></div>
+      <div class="card">
+        <div class="app-tabs" role="group" aria-label="انتخاب برنامه">
+          <button type="button" class="on" data-app="v2rayng">اندروید — v2rayNG</button>
+          <button type="button" data-app="streisand">آیفون — Streisand</button>
+        </div>
+        <div class="app-panel" id="panel-v2rayng">
+          <ol class="steps">
+            <li>برنامه <b>v2rayNG</b> را از گوگل‌پلی نصب کن.</li>
+            <li>لینک اشتراک یا کانفیگی که ربات داده را <b>کپی</b> کن.</li>
+            <li>داخل v2rayNG روی <b>+</b> بزن و گزینه <b>Import config from Clipboard</b> را انتخاب کن. برای لینک اشتراک، از بخش <b>Subscription group setting</b> لینک را اضافه و به‌روزرسانی کن.</li>
+            <li>یکی از کانفیگ‌ها را انتخاب کن و دکمه <b>اتصال</b> پایین صفحه را بزن.</li>
+            <li>اگر کانفیگی کند بود، از داخل همان لینک اشتراک کانفیگ دیگری را انتخاب کن.</li>
+          </ol>
+        </div>
+        <div class="app-panel" id="panel-streisand" hidden>
+          <ol class="steps">
+            <li>برنامه <b>Streisand</b> را از اپ‌استور نصب کن.</li>
+            <li>لینک اشتراک یا کانفیگی که ربات داده را <b>کپی</b> کن.</li>
+            <li>داخل Streisand روی <b>+</b> بالای صفحه بزن و گزینه <b>Add from Clipboard</b> را انتخاب کن.</li>
+            <li>سرور را انتخاب کن و دکمه <b>اتصال</b> را بزن؛ اگر آیفون اجازه VPN خواست، <b>Allow</b> را بزن.</li>
+            <li>برای به‌روزرسانی کانفیگ‌ها، روی لینک اشتراک بکش تا تازه شود.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="سؤال‌های پرتکرار">
+      <div class="sec-head"><h2>سؤال‌های پرتکرار</h2></div>
+      <details>
+        <summary>بعد از خرید، کانفیگ را چطور می‌گیرم؟</summary>
+        <div class="a">بلافاصله بعد از تأیید پرداخت، ربات کانفیگ، لینک اشتراک و QR کد را برایت می‌فرستد. کافی است طبق آموزش بالا آن را به برنامه اضافه کنی.</div>
+      </details>
+      <details>
+        <summary>لینک اشتراک چیست و چرا بهتر است؟</summary>
+        <div class="a">لینک اشتراک چند کانفیگ را یک‌جا داخل برنامه نگه می‌دارد و اگر کانفیگی تغییر کند، با یک به‌روزرسانی نسخه جدید را می‌گیری؛ بدون اینکه لازم باشد دوباره چیزی کپی کنی.</div>
+      </details>
+      <details>
+        <summary>تست رایگان چطور کار می‌کند؟</summary>
+        <div class="a">روی دکمه «تست رایگان» بزن؛ ربات برای تأیید شماره موبایل ازت می‌خواهد و بعد یک سرویس تست می‌دهد تا سرعت را روی اینترنت خودت امتحان کنی. برای هر شماره فقط یک بار فعال می‌شود.</div>
+      </details>
+      <details>
+        <summary>حجم یا مدت سرویسم تمام شود چه اتفاقی می‌افتد؟</summary>
+        <div class="a">ربات قبل از انقضا بهت هشدار می‌دهد و می‌توانی از داخل ربات سرویس را تمدید کنی تا بدون قطعی ادامه بدهی.</div>
+      </details>
+      <details>
+        <summary>اتصال کند یا قطع شد، چه کار کنم؟</summary>
+        <div class="a">اول داخل لینک اشتراک کانفیگ دیگری را انتخاب کن و اشتراک را به‌روزرسانی کن. اگر باز هم مشکل بود، از فرم پایین به پشتیبانی پیام بده تا بررسی کنیم.</div>
+      </details>
+      <details>
+        <summary>کد هدیه را کجا وارد کنم؟</summary>
+        <div class="a">در تب «خرید»، بخش «کد هدیه داری؟» کد را وارد و ثبت کن؛ نتیجه داخل ربات بهت اعلام می‌شود.</div>
+      </details>
+    </section>
+
+    <section aria-label="پیام به پشتیبانی">
+      <div class="sec-head"><h2>پیام به پشتیبانی</h2></div>
+      <div class="card">
+        <label class="field">
+          <span>پیامت را بنویس</span>
+          <textarea class="input" id="supportText" maxlength="1000" placeholder="مثلاً: سلام، کانفیگم وصل نمی‌شود…"></textarea>
+        </label>
+        <p class="err" id="supportErr">اول پیامت را بنویس.</p>
+        <button class="btn btn-primary btn-block" type="button" id="supportBtn">ارسال پیام به پشتیبانی</button>
+        <p class="hint">پیام از طریق ربات به پشتیبانی می‌رسد و پاسخ همان‌جا برایت می‌آید.</p>
+      </div>
+    </section>
+  </div>
+
+  <p class="foot">nano_box — اینترنت آزاد، سریع و بدون قطعی<br>
+    <a href="https://t.me/config_v2ray2_robot" target="_blank" rel="noopener">رفتن به ربات در تلگرام</a></p>
+</div>
+
+<!-- bottom nav -->
+<nav class="bottom-nav" aria-label="ناوبری اصلی">
+  <div class="bottom-nav-in">
+    <button type="button" class="on" data-go="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+      خانه
+    </button>
+    <button type="button" data-go="buy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 7H6"/></svg>
+      خرید
+    </button>
+    <button type="button" data-go="custom">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg>
+      سرویس دلخواه
+    </button>
+    <button type="button" data-go="support">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
+      پشتیبانی
+    </button>
+  </div>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- confirmation sheet -->
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <h3 id="sheetTitle">تأیید خرید</h3>
+    <p style="margin:0;color:var(--muted);font-size:14.5px;line-height:1.9">ادامه پرداخت و تحویل کانفیگ داخل ربات انجام می‌شود.</p>
+    <div class="rows" id="sheetRows"></div>
+    <div class="sheet-btns">
+      <button class="btn btn-ghost" type="button" id="sheetCancel">انصراف</button>
+      <button class="btn btn-primary" type="button" id="sheetConfirm">تأیید و ادامه در ربات</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var BOT_URL = "https://t.me/config_v2ray2_robot";
+  var PRICE_PER_GB = 5000;
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+
+  if (tg) {
+    try { tg.ready(); } catch(e){}
+    try { tg.expand(); } catch(e){}
+    try {
+      if (tg.setHeaderColor) tg.setHeaderColor("#07122e");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#040918");
+    } catch(e){}
+  }
+
+  function fa(n){ return Number(n).toLocaleString("fa-IR"); }
+  function $(id){ return document.getElementById(id); }
+  function haptic(kind){
+    try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(kind || "light"); } catch(e){}
+  }
+
+  /* ---- user + invite link ---- */
+  var user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+  if (user && user.first_name) {
+    $("hello").innerHTML = "سلام <b></b>! به فروشگاه nano_box خوش آمدی 👋";
+    $("hello").querySelector("b").textContent = user.first_name;
+  }
+  if (user && user.id) {
+    $("inviteLink").value = BOT_URL + "?start=ref_" + user.id;
+    $("inviteHint").textContent = "این لینک اختصاصی توست؛ هر کس با آن وارد شود، دعوت‌شده تو حساب می‌شود.";
+  }
+
+  /* ---- toast ---- */
+  var toastTimer = null;
+  function toast(html, ms){
+    var t = $("toast");
+    t.innerHTML = html;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, ms || 4200);
+  }
+
+  /* ---- send to bot ---- */
+  function inTelegram(){
+    return !!(tg && typeof tg.sendData === "function" && tg.initData);
+  }
+  function send(payload){
+    if (inTelegram()) {
+      haptic("medium");
+      tg.sendData(JSON.stringify(payload));
+      return true;
+    }
+    toast('این کار داخل تلگرام انجام می‌شود. در حال باز کردن ربات nano_box…<br><a href="' + BOT_URL + '" target="_blank" rel="noopener">اگر باز نشد، اینجا بزن</a>', 6000);
+    setTimeout(function(){ window.open(BOT_URL, "_blank"); }, 900);
+    return false;
+  }
+
+  /* ---- tab navigation ---- */
+  var views = ["home","buy","custom","support"];
+  function go(name){
+    views.forEach(function(v){ $("view-" + v).hidden = (v !== name); });
+    document.querySelectorAll(".bottom-nav button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-go") === name);
+    });
+    window.scrollTo({top:0, behavior:"smooth"});
+    haptic("light");
+  }
+  document.querySelectorAll("[data-go]").forEach(function(el){
+    el.addEventListener("click", function(){ go(el.getAttribute("data-go")); });
+  });
+
+  /* ---- confirmation sheet ---- */
+  var pendingPayload = null;
+  function confirmSheet(title, rows, payload){
+    $("sheetTitle").textContent = title;
+    var box = $("sheetRows");
+    box.innerHTML = "";
+    rows.forEach(function(r){
+      var d = document.createElement("div");
+      d.className = "row" + (r.total ? " total" : "");
+      var s = document.createElement("span"); s.textContent = r.k;
+      var b = document.createElement("b"); b.textContent = r.v;
+      d.appendChild(s); d.appendChild(b); box.appendChild(d);
+    });
+    pendingPayload = payload;
+    $("scrim").classList.add("show");
+  }
+  function closeSheet(){ $("scrim").classList.remove("show"); pendingPayload = null; }
+  $("sheetCancel").addEventListener("click", closeSheet);
+  $("scrim").addEventListener("click", function(e){ if (e.target === $("scrim")) closeSheet(); });
+  $("sheetConfirm").addEventListener("click", function(){
+    var p = pendingPayload;
+    closeSheet();
+    if (p) send(p);
+  });
+
+  /* ---- buy plan ---- */
+  $("buyPlanBtn").addEventListener("click", function(){
+    var name = $("planConfigName").value.trim();
+    confirmSheet("تأیید خرید پلن ۱", [
+      {k:"پلن", v:"پلن ۱"},
+      {k:"حجم / مدت", v:"۳۰ گیگ / ۳۰ روز"},
+      {k:"اسم کانفیگ", v:name || "خودکار"},
+      {k:"مبلغ", v:"۹۹٬۰۰۰ تومان", total:true}
+    ], {action:"buy_plan", plan_id:"p1", config_name:name});
+  });
+
+  /* ---- custom builder ---- */
+  var slider = $("gbSlider"), days = 30;
+  function renderCustom(){
+    var gb = parseInt(slider.value, 10);
+    $("gbNum").textContent = fa(gb);
+    slider.style.setProperty("--fill", ((gb - 10) / (500 - 10) * 100) + "%");
+    $("totalPrice").textContent = fa(gb * PRICE_PER_GB) + " تومان";
+    $("totalDetail").textContent = fa(gb) + " گیگ × " + fa(PRICE_PER_GB) + " تومان — " + fa(days) + " روزه";
+    document.querySelectorAll("#quickGb .chip").forEach(function(c){
+      c.classList.toggle("on", parseInt(c.getAttribute("data-gb"),10) === gb);
+    });
+  }
+  slider.addEventListener("input", renderCustom);
+  document.querySelectorAll("#quickGb .chip").forEach(function(c){
+    c.addEventListener("click", function(){ slider.value = c.getAttribute("data-gb"); renderCustom(); haptic("light"); });
+  });
+  document.querySelectorAll("#daysSeg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      days = parseInt(b.getAttribute("data-days"), 10);
+      document.querySelectorAll("#daysSeg button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      renderCustom(); haptic("light");
+    });
+  });
+  renderCustom();
+
+  $("buyCustomBtn").addEventListener("click", function(){
+    var gb = parseInt(slider.value, 10);
+    var name = $("customConfigName").value.trim();
+    confirmSheet("تأیید خرید سرویس دلخواه", [
+      {k:"حجم", v:fa(gb) + " گیگ"},
+      {k:"مدت", v:fa(days) + " روز"},
+      {k:"اسم کانفیگ", v:name || "خودکار"},
+      {k:"مبلغ", v:fa(gb * PRICE_PER_GB) + " تومان", total:true}
+    ], {action:"buy_custom", gb:gb, days:days, config_name:name});
+  });
+
+  /* ---- trial / services / wallet ---- */
+  function trial(){
+    confirmSheet("تست رایگان", [
+      {k:"سرویس", v:"تست رایگان"},
+      {k:"مرحله بعد", v:"تأیید شماره موبایل در ربات"},
+      {k:"مبلغ", v:"رایگان", total:true}
+    ], {action:"trial"});
+  }
+  $("trialBtn").addEventListener("click", trial);
+  $("trialBtn2").addEventListener("click", trial);
+  $("myServicesBtn").addEventListener("click", function(){ send({action:"my_services"}); });
+  $("walletBtn").addEventListener("click", function(){ send({action:"wallet"}); });
+
+  /* ---- gift ---- */
+  $("giftBtn").addEventListener("click", function(){
+    var code = $("giftCode").value.trim();
+    if (!code) { $("giftErr").classList.add("show"); $("giftCode").focus(); return; }
+    $("giftErr").classList.remove("show");
+    send({action:"gift", code:code});
+  });
+  $("giftCode").addEventListener("input", function(){ $("giftErr").classList.remove("show"); });
+
+  /* ---- support ---- */
+  $("supportBtn").addEventListener("click", function(){
+    var text = $("supportText").value.trim();
+    if (!text) { $("supportErr").classList.add("show"); $("supportText").focus(); return; }
+    $("supportErr").classList.remove("show");
+    send({action:"support", text:text});
+  });
+  $("supportText").addEventListener("input", function(){ $("supportErr").classList.remove("show"); });
+
+  /* ---- tutorial tabs ---- */
+  document.querySelectorAll("[data-app]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var app = b.getAttribute("data-app");
+      document.querySelectorAll("[data-app]").forEach(function(x){ x.classList.toggle("on", x === b); });
+      $("panel-v2rayng").hidden = (app !== "v2rayng");
+      $("panel-streisand").hidden = (app !== "streisand");
+      haptic("light");
+    });
+  });
+
+  /* ---- copy invite ---- */
+  $("copyInvite").addEventListener("click", function(){
+    var input = $("inviteLink");
+    function done(){ toast("لینک دعوت کپی شد ✅"); haptic("medium"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value).then(done, function(){ input.select(); document.execCommand("copy"); done(); });
+    } else {
+      input.select(); document.execCommand("copy"); done();
+    }
+  });
+})();
+</script>
+</body>
+</html>
