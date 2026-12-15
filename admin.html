@@ -19,6 +19,18 @@ button.red{background:#dc2626}button.green{background:#16a34a}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 4px;border-bottom:1px solid #22315f;text-align:right}
 .badge{background:#1e3a5f;border-radius:20px;padding:2px 8px;font-size:12px}
 small{color:#93a4c8}
+.ocard{background:linear-gradient(160deg,#16224a,#111a38);border:1px solid #26376e;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.ocard .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ocard .num{font-size:17px;font-weight:bold;color:#38bdf8}
+.ocard .amt{font-size:16px;font-weight:bold;color:#fff}
+.ocard .who{margin:8px 0 2px;font-size:15px}
+.ocard .meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:#93a4c8;font-size:13px;margin-top:6px}
+.st{border-radius:20px;padding:3px 12px;font-size:12px;font-weight:bold;white-space:nowrap}
+.st-delivered{background:#14532d;color:#86efac}.st-pending_approval{background:#713f12;color:#fde68a}
+.st-cancelled,.st-rejected{background:#7f1d1d;color:#fca5a5}.st-deleted{background:#374151;color:#d1d5db}
+.st-checkout,.st-awaiting_receipt{background:#1e3a5f;color:#93c5fd}
+.ocard .acts{display:flex;gap:8px;margin-top:10px}.ocard .acts button{flex:1;margin:0;padding:12px;font-size:15px}
+.oempty{text-align:center;color:#93a4c8;padding:28px 0}
 </style></head><body><div id="lock" style="position:fixed;inset:0;background:#0b1226;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px">
 <div style="font-size:44px">🔐</div><h2>وب‌پنل nano_box</h2>
 <input id="pin" type="password" placeholder="رمز ورود" style="max-width:260px;text-align:center">
@@ -72,7 +84,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementB
  <div class="row"><select id="ordkind" onchange="renderOrd(curF)"><option value="">همه نوع‌ها</option><option value="purchase">خرید</option><option value="renewal">تمدید</option><option value="wallet_charge">شارژ کیف‌پول</option></select>
  <select id="ordsort" onchange="renderOrd(curF)"><option value="new">جدیدترین</option><option value="old">قدیمی‌ترین</option><option value="hi">بیشترین مبلغ</option><option value="lo">کمترین مبلغ</option></select>
  <button class="act" onclick="exportCSV()">📥 خروجی اکسل</button></div>
- <input id="ordq" placeholder="جستجو: شماره سفارش یا آیدی مشتری" oninput="renderOrd(curF)"><div class="row" style="margin:10px 0"><button class="act" onclick="renderOrd('')">همه</button><button class="act" onclick="renderOrd('pending_approval')">در انتظار تأیید</button><button class="act" onclick="renderOrd('delivered')">تحویل‌شده</button></div><div class="card"><table id="ords"></table></div></section>
+ <input id="ordq" placeholder="جستجو: شماره سفارش یا آیدی مشتری" oninput="renderOrd(curF)"><div class="row" style="margin:10px 0"><button class="act" onclick="renderOrd('')">همه</button><button class="act" onclick="renderOrd('pending_approval')">در انتظار تأیید</button><button class="act" onclick="renderOrd('delivered')">تحویل‌شده</button></div><div id="ords"></div></section>
 
 <section id="plan" class="page"><div class="card"><h3>🏷 ساخت کد تخفیف</h3>
  <input id="dcode" placeholder="کد (مثلاً OFF20)"><div class="row"><input id="dpct" type="number" placeholder="درصد تخفیف" style="flex:1"><input id="dmax" type="number" placeholder="حداکثر استفاده (۰=نامحدود)" style="flex:1"></div>
@@ -152,8 +164,17 @@ function showCust(uid){const u=DATA.users.find(x=>x.telegram_id===uid);
  <button class="act red" onclick="send({action:'admin_add_days',order_id:${o.id},days:-document.getElementById('dy${o.id}').value})">➖ روز</button></div></div>`).join('')
  :'<small>سرویس فعالی ندارد.</small>')+'</div>';
  document.getElementById('custDetail').scrollIntoView({behavior:'smooth'});}
-let curF='';function renderOrd(f){curF=f;const pend=DATA.orders.filter(o=>o.status==='pending_approval').length;const del=DATA.orders.filter(o=>o.status==='delivered');document.getElementById('ordstats').innerHTML='<div class="card" style="flex:1;text-align:center">🧾 کل سفارش<br><b>'+DATA.orders.length+'</b></div><div class="card" style="flex:1;text-align:center">⏳ در انتظار<br><b>'+pend+'</b></div><div class="card" style="flex:1;text-align:center">💰 فروش<br><b>'+del.reduce((a,o)=>a+o.amount,0).toLocaleString()+'</b></div>';const q=(document.getElementById('ordq')||{}).value||'';const kind=(document.getElementById('ordkind')||{}).value||'';const sort=(document.getElementById('ordsort')||{}).value||'new';document.getElementById('ords').innerHTML='<tr><th>#</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th></tr>'+
- DATA.orders.filter(o=>(!f||o.status===f)&&(!kind||o.kind===kind)&&(!q||String(o.id).includes(q)||String(o.telegram_id).includes(q)||String(o.amount).includes(q))).sort((a,b)=>sort==='hi'?b.amount-a.amount:sort==='lo'?a.amount-b.amount:sort==='old'?a.id-b.id:b.id-a.id).map(o=>`<tr><td>${o.id}</td><td>${(DATA.users.find(u=>u.telegram_id===o.telegram_id)||{}).first_name||''}<br><small>${o.telegram_id}</small></td><td>${o.plan_id}${o.service_name?'<br><small>'+o.service_name+'</small>':''}</td><td>${o.amount.toLocaleString()} تومان</td><td><span class="badge">${{delivered:'✅ تحویل‌شده',pending_approval:'⏳ در انتظار تأیید',cancelled:'🚫 لغوشده',rejected:'❌ ردشده',deleted:'🗑 حذف‌شده',checkout:'🛒 در حال پرداخت',awaiting_receipt:'🧾 منتظر رسید'}[o.status]||o.status}</span>${o.status==='pending_approval'?`<div class="row"><button class="act green" onclick="send({action:'admin_approve_order',order_id:${o.id}})">✅ تأیید</button><button class="act red" onclick="if(confirm('سفارش رد شود؟'))send({action:'admin_reject_order',order_id:${o.id}})">❌ رد</button></div>`:''}</td></tr>`).join('');}
+let curF='';function renderOrd(f){curF=f;const pend=DATA.orders.filter(o=>o.status==='pending_approval').length;const del=DATA.orders.filter(o=>o.status==='delivered');document.getElementById('ordstats').innerHTML='<div class="card" style="flex:1;text-align:center">🧾 کل سفارش<br><b>'+DATA.orders.length+'</b></div><div class="card" style="flex:1;text-align:center">⏳ در انتظار<br><b>'+pend+'</b></div><div class="card" style="flex:1;text-align:center">💰 فروش<br><b>'+del.reduce((a,o)=>a+o.amount,0).toLocaleString()+'</b></div>';const q=(document.getElementById('ordq')||{}).value||'';const kind=(document.getElementById('ordkind')||{}).value||'';const sort=(document.getElementById('ordsort')||{}).value||'new';
+const ST={delivered:'✅ تحویل‌شده',pending_approval:'⏳ در انتظار تأیید',cancelled:'🚫 لغوشده',rejected:'❌ ردشده',deleted:'🗑 حذف‌شده',checkout:'🛒 در حال پرداخت',awaiting_receipt:'🧾 منتظر رسید'};
+const KIND={purchase:'🛍 خرید',renewal:'🔁 تمدید',wallet_charge:'👝 شارژ کیف‌پول',manual:'🛠 دستی',trial:'🎁 تست'};
+const list=DATA.orders.filter(o=>(!f||o.status===f)&&(!kind||o.kind===kind)&&(!q||String(o.id).includes(q)||String(o.telegram_id).includes(q)||String(o.amount).includes(q))).sort((a,b)=>sort==='hi'?b.amount-a.amount:sort==='lo'?a.amount-b.amount:sort==='old'?a.id-b.id:b.id-a.id);
+document.getElementById('ords').innerHTML=list.length?list.map(o=>{const u=DATA.users.find(x=>x.telegram_id===o.telegram_id)||{};const plan=(DATA.plans.find(pl=>pl.id===o.plan_id)||{}).title||o.plan_id;return `<div class="ocard">
+<div class="top"><span class="num">🧾 سفارش #${o.id}</span><span class="st st-${o.status}">${ST[o.status]||o.status}</span></div>
+<div class="who">👤 <b>${esc(u.first_name||'—')}</b>${u.username?' <small>@'+esc(u.username)+'</small>':''}</div>
+<div class="meta"><span>🆔 ${o.telegram_id}</span><span>📦 ${esc(plan)}</span>${o.service_name?`<span>💎 ${esc(o.service_name)}</span>`:''}<span>${KIND[o.kind]||esc(o.kind||'')}</span></div>
+<div class="top" style="margin-top:10px"><span class="amt">💰 ${o.amount.toLocaleString()} تومان</span></div>
+${o.status==='pending_approval'?`<div class="acts"><button class="act green" onclick="send({action:'admin_approve_order',order_id:${o.id}})">✅ تأیید سفارش</button><button class="act red" onclick="if(confirm('سفارش رد شود؟'))send({action:'admin_reject_order',order_id:${o.id}})">❌ رد</button></div>`:''}
+</div>`;}).join(''):'<div class="ocard oempty">سفارشی پیدا نشد 🔍</div>';}
 function exportCSV(){const rows=[['id','customer','plan','amount','status'],...DATA.orders.map(o=>[o.id,o.telegram_id,o.plan_id,o.amount,o.status])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click();}
 function renderPlans(){document.getElementById('plans').innerHTML=DATA.plans.map(p=>
