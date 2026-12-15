@@ -104,7 +104,7 @@ small{color:#93a4c8}
 <div class="row"><input id="pn_inb" type="number" placeholder="شماره اینباند" style="flex:1"><input id="pn_extra" placeholder="اینباندهای اضافی (13,15)" style="flex:1"></div>
 <input id="pn_host" placeholder="دامنه کانفیگ (اختیاری)" dir="ltr">
 <input id="pn_sub" placeholder="آدرس پایه لینک اشتراک (اختیاری)" dir="ltr">
-<button class="act green" onclick="send({action:'admin_add_panel',name:v('pn_name'),url:v('pn_url'),username:v('pn_user'),password:v('pn_pass'),inbound_id:+v('pn_inb'),extra_inbounds:v('pn_extra'),config_host:v('pn_host'),sub_base:v('pn_sub')})">🖥 افزودن پنل</button>
+<button class="act green" onclick="send({action:'admin_add_panel',name:v('pn_name'),url:v('pn_url'),username:v('pn_user'),password:document.getElementById('pn_pass').value,inbound_id:+v('pn_inb'),extra_inbounds:v('pn_extra'),config_host:v('pn_host'),sub_base:v('pn_sub')})">🖥 افزودن پنل</button>
 <small>رمز فقط داخل ربات ذخیره می‌شه و توی این صفحه نمایش داده نمی‌شه. برای وصل کردن پلن به پنل، توی ویرایش پلن شماره پنل رو بزن.</small></div>
 </section>
 <small>داده‌ها تا آخرین به‌روزرسانی پنل؛ تغییرات داخل ربات اعمال و نتیجه آنجا اعلام می‌شود.</small>
@@ -520,18 +520,18 @@ const DATA={
 let delivered=[];
 const tg=window.Telegram&&window.Telegram.WebApp; if(tg){tg.ready();tg.expand();}
 function v(id){return document.getElementById(id).value.trim();}
-function send(o){if(tg&&tg.sendData)tg.sendData(JSON.stringify(o));else alert('داخل تلگرام بازش کن.');}
+function send(o){const j=JSON.stringify(o);if(j.length>4000){alert('متن خیلی طولانیه.');return;}if(tg&&tg.sendData&&tg.initData){try{tg.sendData(j);}catch(e){alert('ارسال ناموفق بود.');}}else alert('داخل تلگرام بازش کن.');}
 function tab(b,id){document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
 document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById(id).classList.add('on');}
-function initDash(){delivered=DATA.orders.filter(o=>o.status==='delivered');
-const sales=delivered.reduce((a,o)=>a+o.amount,0);
+function initDash(){delivered=DATA.orders.filter(o=>o.status==='delivered'&&o.kind!=='wallet_charge'&&o.kind!=='renewal'&&!o.suspended&&(!o.expires_at||o.expires_at>Date.now()/1000));
+const sales=DATA.orders.filter(o=>o.status==='delivered'&&o.kind!=='wallet_charge').reduce((a,o)=>a+(o.amount||0),0);
 document.getElementById('stats').innerHTML=
  [['👥','کل مشتری',DATA.users.length],['💎','سرویس فعال',delivered.length],
   ['💰','فروش کل',sales.toLocaleString()+' تومان'],['🧾','کل سفارش',DATA.orders.length]]
  .map(x=>`<div class="stat"><span class="ic">${x[0]}</span><b>${x[2]}</b><span>${x[1]}</span></div>`).join('');
 const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);
  const key=d.toISOString().slice(0,10);
- const amt=delivered.filter(o=>new Date(o.created_at*1000).toISOString().slice(0,10)===key).reduce((a,o)=>a+o.amount,0);
+ const amt=DATA.orders.filter(o=>o.status==='delivered'&&o.kind!=='wallet_charge'&&o.created_at&&new Date(o.created_at*1000).toISOString().slice(0,10)===key).reduce((a,o)=>a+(o.amount||0),0);
  return {key,amt};});
 const max=Math.max(1,...days.map(d=>d.amt));
 document.getElementById('chart').innerHTML='<div style="display:flex;align-items:flex-end;gap:8px;height:150px;direction:ltr">'+days.map(d=>
@@ -541,53 +541,53 @@ document.getElementById('chart').innerHTML='<div style="display:flex;align-items
 }
 function renderCust(){const q=v('search');
  document.getElementById('custs').innerHTML=DATA.users
- .filter(u=>!q||(u.first_name+u.username+u.telegram_id).includes(q))
+ .filter(u=>!q||((u.first_name||'')+(u.username||'')+u.telegram_id).toLowerCase().includes(q.toLowerCase()))
  .map(u=>{const svc=delivered.filter(o=>o.telegram_id===u.telegram_id).length;
  return `<div class="card" onclick="showCust(${u.telegram_id})" style="cursor:pointer">
  <div style="display:flex;align-items:center;gap:10px">
- <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#2563eb);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#fff">${(u.first_name||'?').trim().charAt(0)}</div>
- <div style="flex:1"><b>${u.first_name||''}</b> ${u.is_reseller?'<span class="badge">💼 نماینده</span>':''} ${u.banned?'<span class="badge">🚫 مسدود</span>':''}<br>
- <small>${u.username?'@'+u.username+' • ':''}🆔 ${u.telegram_id}</small></div></div>
+ <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#2563eb);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#fff">${esc((u.first_name||'?').trim().charAt(0))}</div>
+ <div style="flex:1"><b>${esc(u.first_name||'')}</b> ${u.is_reseller?'<span class="badge">💼 نماینده</span>':''} ${u.banned?'<span class="badge">🚫 مسدود</span>':''}<br>
+ <small>${u.username?'@'+esc(u.username)+' • ':''}🆔 ${u.telegram_id}</small></div></div>
  <div class="row" style="margin-top:12px;background:#0b1226;border:1px solid #22315f;border-radius:12px;padding:10px 4px">
- <div style="flex:1;text-align:center">💰 موجودی<br><b>${u.balance.toLocaleString()}</b> تومان</div>
+ <div style="flex:1;text-align:center">💰 موجودی<br><b>${(u.balance||0).toLocaleString()}</b> تومان</div>
  <div style="flex:1;text-align:center">💎 سرویس فعال<br><b>${svc}</b></div>
- <div style="flex:1;text-align:center">🏆 امتیاز<br><b>${u.points}</b></div></div></div>`;}).join('');}
+ <div style="flex:1;text-align:center">🏆 امتیاز<br><b>${u.points||0}</b></div></div></div>`;}).join('');}
 function showCust(uid){const u=DATA.users.find(x=>x.telegram_id===uid);
  document.getElementById('uid').value=uid;
  const svc=DATA.orders.filter(o=>o.telegram_id===uid&&o.status==='delivered');
- document.getElementById('custDetail').innerHTML='<div class="card"><h3>👤 '+(u.first_name||'')+'</h3>'+
+ document.getElementById('custDetail').innerHTML='<div class="card"><h3>👤 '+esc(u.first_name||'')+'</h3>'+
  (svc.length?svc.map(o=>`<div class="card">💎 سرویس #${o.id} — ${o.plan_id}<br><small>${o.expires_at?Math.max(0,Math.floor((o.expires_at-Date.now()/1000)/86400))+' روز مانده':''} ${o.suspended?'⏸ تعلیق‌شده':'✅ فعال'}</small>
  <div class="row"><button class="act" onclick="send({action:'admin_suspend_service',order_id:${o.id}})">⏸ تعلیق/فعال</button>
  <button class="act red" onclick="if(confirm('حذف شود؟'))send({action:'admin_delete_service',order_id:${o.id}})">🗑 حذف</button></div>
  <div class="row"><input id="gb${o.id}" type="number" placeholder="حجم گیگ" style="flex:1">
  <button class="act green" onclick="send({action:'admin_add_gb',order_id:${o.id},gb:+document.getElementById('gb${o.id}').value})">➕ حجم</button>
- <button class="act red" onclick="send({action:'admin_add_gb',order_id:${o.id},gb:-document.getElementById('gb${o.id}').value})">➖ حجم</button></div>
+ <button class="act red" onclick="send({action:'admin_reduce_gb',order_id:${o.id},gb:Math.abs(+document.getElementById('gb${o.id}').value)})">➖ حجم</button></div>
  <div class="row"><input id="dy${o.id}" type="number" placeholder="تعداد روز" style="flex:1">
  <button class="act green" onclick="send({action:'admin_add_days',order_id:${o.id},days:+document.getElementById('dy${o.id}').value})">➕ روز</button>
- <button class="act red" onclick="send({action:'admin_add_days',order_id:${o.id},days:-document.getElementById('dy${o.id}').value})">➖ روز</button></div></div>`).join('')
+ <button class="act red" onclick="send({action:'admin_reduce_days',order_id:${o.id},days:Math.abs(+document.getElementById('dy${o.id}').value)})">➖ روز</button></div></div>`).join('')
  :'<small>سرویس فعالی ندارد.</small>')+'</div>';
  document.getElementById('custDetail').scrollIntoView({behavior:'smooth'});}
-let curF='';function renderOrd(f){curF=f;const pend=DATA.orders.filter(o=>o.status==='pending_approval').length;const del=DATA.orders.filter(o=>o.status==='delivered');document.getElementById('ordstats').innerHTML='<div class="card" style="flex:1;text-align:center">🧾 کل سفارش<br><b>'+DATA.orders.length+'</b></div><div class="card" style="flex:1;text-align:center">⏳ در انتظار<br><b>'+pend+'</b></div><div class="card" style="flex:1;text-align:center">💰 فروش<br><b>'+del.reduce((a,o)=>a+o.amount,0).toLocaleString()+'</b></div>';const q=(document.getElementById('ordq')||{}).value||'';const kind=(document.getElementById('ordkind')||{}).value||'';const sort=(document.getElementById('ordsort')||{}).value||'new';
-const ST={delivered:'✅ تحویل‌شده',pending_approval:'⏳ در انتظار تأیید',cancelled:'🚫 لغوشده',rejected:'❌ ردشده',deleted:'🗑 حذف‌شده',checkout:'🛒 در حال پرداخت',awaiting_receipt:'🧾 منتظر رسید'};
+let curF='';function renderOrd(f){curF=f;const pend=DATA.orders.filter(o=>o.status==='pending_approval').length;const del=DATA.orders.filter(o=>o.status==='delivered');document.getElementById('ordstats').innerHTML='<div class="card" style="flex:1;text-align:center">🧾 کل سفارش<br><b>'+DATA.orders.length+'</b></div><div class="card" style="flex:1;text-align:center">⏳ در انتظار<br><b>'+pend+'</b></div><div class="card" style="flex:1;text-align:center">💰 فروش<br><b>'+del.filter(o=>o.kind!=='wallet_charge').reduce((a,o)=>a+(o.amount||0),0).toLocaleString()+'</b></div>';const q=(document.getElementById('ordq')||{}).value||'';const kind=(document.getElementById('ordkind')||{}).value||'';const sort=(document.getElementById('ordsort')||{}).value||'new';
+const ST={delivered:'✅ تحویل‌شده',pending_approval:'⏳ در انتظار تأیید',cancelled:'🚫 لغوشده',rejected:'❌ ردشده',deleted:'🗑 حذف‌شده',checkout:'🛒 در حال پرداخت',awaiting_receipt:'🧾 منتظر رسید',approved:'✅ تأییدشده'};
 const KIND={purchase:'🛍 خرید',renewal:'🔁 تمدید',wallet_charge:'👝 شارژ کیف‌پول',manual:'🛠 دستی',trial:'🎁 تست'};
 const list=DATA.orders.filter(o=>(!f||o.status===f)&&(!kind||o.kind===kind)&&(!q||String(o.id).includes(q)||String(o.telegram_id).includes(q)||String(o.amount).includes(q))).sort((a,b)=>sort==='hi'?b.amount-a.amount:sort==='lo'?a.amount-b.amount:sort==='old'?a.id-b.id:b.id-a.id);
 document.getElementById('ords').innerHTML=list.length?list.map(o=>{const u=DATA.users.find(x=>x.telegram_id===o.telegram_id)||{};const plan=(DATA.plans.find(pl=>pl.id===o.plan_id)||{}).title||o.plan_id;return `<div class="ocard">
 <div class="top"><span class="num">🧾 سفارش #${o.id}</span><span class="st st-${o.status}">${ST[o.status]||o.status}</span></div>
 <div class="who">👤 <b>${esc(u.first_name||'—')}</b>${u.username?' <small>@'+esc(u.username)+'</small>':''}</div>
 <div class="meta"><span>🆔 ${o.telegram_id}</span><span>📦 ${esc(plan)}</span>${o.service_name?`<span>💎 ${esc(o.service_name)}</span>`:''}<span>${KIND[o.kind]||esc(o.kind||'')}</span></div>
-<div class="top" style="margin-top:10px"><span class="amt">💰 ${o.amount.toLocaleString()} تومان</span></div>
+<div class="top" style="margin-top:10px"><span class="amt">💰 ${(o.amount||0).toLocaleString()} تومان</span></div>
 ${o.status==='pending_approval'?`<div class="acts"><button class="act green" onclick="send({action:'admin_approve_order',order_id:${o.id}})">✅ تأیید سفارش</button><button class="act red" onclick="if(confirm('سفارش رد شود؟'))send({action:'admin_reject_order',order_id:${o.id}})">❌ رد</button></div>`:''}
 </div>`;}).join(''):'<div class="ocard oempty">سفارشی پیدا نشد 🔍</div>';}
 function exportCSV(){const rows=[['id','customer','plan','amount','status'],...DATA.orders.map(o=>[o.id,o.telegram_id,o.plan_id,o.amount,o.status])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click();}
 function renderPlans(){document.getElementById('plans').innerHTML=DATA.plans.map(p=>
- `<div class="card"><b>${p.title}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${p.price.toLocaleString()} تومان (${p.id})</small>
- <div class="row"><input id="pt${p.id}" value="${p.title}" style="flex:1"><input id="pg${p.id}" type="number" value="${p.gb}" style="width:70px"></div>
+ `<div class="card"><b>${esc(p.title)}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${(p.price||0).toLocaleString()} تومان (${esc(p.id)})</small>
+ <div class="row"><input id="pt${p.id}" value="${esc(p.title)}" style="flex:1"><input id="pg${p.id}" type="number" value="${p.gb}" style="width:70px"></div>
  <div class="row"><input id="pd${p.id}" type="number" value="${p.days}" style="flex:1"><input id="pp${p.id}" type="number" value="${p.price}" style="flex:1"><input id="ppn${p.id}" type="number" value="${p.panel_id||0}" placeholder="شماره پنل" style="width:80px"></div>
  <button class="act" onclick="send({action:'admin_edit_plan',plan_id:'${p.id}',title:document.getElementById('pt${p.id}').value,gb:+document.getElementById('pg${p.id}').value,days:+document.getElementById('pd${p.id}').value,price:+document.getElementById('pp${p.id}').value,panel_id:+document.getElementById('ppn${p.id}').value})">✏️ ویرایش پلن</button>
  <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
 }
-function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function renderPanels(){document.getElementById('panelList').innerHTML=(DATA.panels&&DATA.panels.length?DATA.panels.map(pn=>
  `<div class="pcard"><div class="top"><span class="name">🖥 #${pn.id} ${esc(pn.name)}${pn.is_default?' ⭐':''}</span><span class="pst ${pn.active?'pst-on':'pst-off'}">${pn.active?'✅ فعال':'⏸ غیرفعال'}</span></div>
  <div class="meta">🌐 ${esc(pn.url)||'-'}<br>🔌 اینباند ${pn.inbound_id}${pn.extra_inbounds?' + '+esc(pn.extra_inbounds):''}${pn.is_default?'<br>⭐ پنل پیش‌فرض':''}</div>

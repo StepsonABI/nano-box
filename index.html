@@ -4333,7 +4333,7 @@
   function send(payload){
     if (tg) {
       haptic("medium");
-      try { tg.sendData(JSON.stringify(payload)); return true; } catch(e) {}
+      if (inTelegram()) { try { tg.sendData(JSON.stringify(payload)); return true; } catch(e) {} }
       var start = "app-home";
       if (payload.action === "buy_plan") start = "app-buy-" + (payload.plan_id||"p1") + "-" + b64u(payload.config_name);
       else if (payload.action === "buy_custom") start = "app-custom-" + payload.gb + "-" + payload.days + "-" + b64u(payload.config_name);
@@ -4492,5 +4492,5 @@
   });
 })();
 </script>
-<script>function goBot(e){e.preventDefault();var tg=window.Telegram&&window.Telegram.WebApp;if(tg&&tg.close){tg.close();}else{window.location.href="https://t.me/config_v2ray2_robot";}}</script></body>
+<script>function goBot(e){e.preventDefault();var tg=window.Telegram&&window.Telegram.WebApp;if(tg&&tg.close&&tg.initData){tg.close();}else{window.location.href="https://t.me/config_v2ray2_robot";}}</script></body>
 </html>
