@@ -19,7 +19,16 @@ button.red{background:#dc2626}button.green{background:#16a34a}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 4px;border-bottom:1px solid #22315f;text-align:right}
 .badge{background:#1e3a5f;border-radius:20px;padding:2px 8px;font-size:12px}
 small{color:#93a4c8}
-</style></head><body>
+</style></head><body><div id="lock" style="position:fixed;inset:0;background:#0b1226;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px">
+<div style="font-size:44px">🔐</div><h2>وب‌پنل nano_box</h2>
+<input id="pin" type="password" inputmode="numeric" placeholder="رمز ورود" style="max-width:260px;text-align:center">
+<button class="act" style="max-width:260px" onclick="unlock()">ورود</button><small id="pinerr"></small></div>
+<script>async function unlock(){const v=document.getElementById('pin').value;
+const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
+const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+if(hex==='ad4ada69af8e795a6fe173b6cfb66d639f6e2c4f54e828698ce46c75db6bcee9'){document.getElementById('lock').remove();sessionStorage.setItem('nbok','1');}
+else document.getElementById('pinerr').textContent='رمز اشتباه است ❌';}
+if(sessionStorage.getItem('nbok'))document.getElementById('lock').remove();</script>
 <header><h1>🌐 وب‌پنل مدیریت nano_box</h1><small>داشبورد • مشتری‌ها • سفارش‌ها • پلن‌ها • پنل‌ها</small></header>
 <nav>
 <button class="on" onclick="tab(this,'dash')">📊 داشبورد</button>
