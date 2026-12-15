@@ -489,5 +489,8 @@ function exportCSV(){const rows=[['id','customer','plan','amount','status'],...D
 renderOrd('');
 document.getElementById('plans').innerHTML=DATA.plans.map(p=>
  `<div class="card"><b>${p.title}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${p.price.toLocaleString()} تومان (${p.id})</small>
+ <div class="row"><input id="pt${p.id}" value="${p.title}" style="flex:1"><input id="pg${p.id}" type="number" value="${p.gb}" style="width:70px"></div>
+ <div class="row"><input id="pd${p.id}" type="number" value="${p.days}" style="flex:1"><input id="pp${p.id}" type="number" value="${p.price}" style="flex:1"></div>
+ <button class="act" onclick="send({action:'admin_edit_plan',plan_id:'${p.id}',title:document.getElementById('pt${p.id}').value,gb:+document.getElementById('pg${p.id}').value,days:+document.getElementById('pd${p.id}').value,price:+document.getElementById('pp${p.id}').value})">✏️ ویرایش پلن</button>
  <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
 </script></body></html>
