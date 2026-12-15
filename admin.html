@@ -23,11 +23,15 @@ small{color:#93a4c8}
 <div style="font-size:44px">🔐</div><h2>وب‌پنل nano_box</h2>
 <input id="pin" type="password" placeholder="رمز ورود" style="max-width:260px;text-align:center">
 <button class="act" style="max-width:260px" onclick="unlock()">ورود</button><small id="pinerr"></small></div>
-<script>async function unlock(){const v=document.getElementById('pin').value;
-const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
-const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-if(hex==='d8b09681491a4c64181b1d383f73fc5dcd1478753da72c5aab2fcbd1e6dee4a4'){document.getElementById('lock').remove();}
-else document.getElementById('pinerr').textContent='رمز اشتباه است ❌';}
+<script>
+function b64(x){return Uint8Array.from(atob(x),c=>c.charCodeAt(0));}
+async function unlock(){const pw=document.getElementById('pin').value;
+try{const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(ENC.salt),iterations:ENC.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(ENC.iv)},key,b64(ENC.ct));
+DATA=JSON.parse(new TextDecoder().decode(buf));init();document.getElementById('lock').remove();}
+catch(e){document.getElementById('pinerr').textContent='رمز اشتباه است ❌';}}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('lock'))unlock();});
 </script>
 <header><h1>🌐 وب‌پنل مدیریت nano_box</h1><small>داشبورد • مشتری‌ها • سفارش‌ها • پلن‌ها • پنل‌ها</small></header>
 <nav>
@@ -97,394 +101,14 @@ else document.getElementById('pinerr').textContent='رمز اشتباه است �
 </main>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-const DATA={
- "users": [
-  {
-   "telegram_id": 0,
-   "first_name": "x",
-   "username": "a",
-   "balance": 0,
-   "points": 0,
-   "is_reseller": 0,
-   "banned": 0,
-   "trial_used": 0
-  },
-  {
-   "telegram_id": 758079268,
-   "first_name": ",¤° ḼṐḠḀṄ °¤,",
-   "username": "ALITAFFAKH",
-   "balance": 0,
-   "points": 0,
-   "is_reseller": 0,
-   "banned": 0,
-   "trial_used": 0
-  },
-  {
-   "telegram_id": 7415893164,
-   "first_name": "ȝՐԲԹՌ",
-   "username": "stepson_48",
-   "balance": 9900,
-   "points": 0,
-   "is_reseller": 0,
-   "banned": 0,
-   "trial_used": 0
-  },
-  {
-   "telegram_id": 7776555339,
-   "first_name": "son",
-   "username": "stepsonebi",
-   "balance": 0,
-   "points": 0,
-   "is_reseller": 0,
-   "banned": 0,
-   "trial_used": 0
-  },
-  {
-   "telegram_id": 8331111557,
-   "first_name": "خدا",
-   "username": "",
-   "balance": 0,
-   "points": 0,
-   "is_reseller": 0,
-   "banned": 0,
-   "trial_used": 0
-  }
- ],
- "orders": [
-  {
-   "id": 25,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 420750,
-   "status": "cancelled",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797334006,
-   "suspended": 0
-  },
-  {
-   "id": 24,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "cancelled",
-   "kind": "renewal",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797333650,
-   "suspended": 0
-  },
-  {
-   "id": 23,
-   "telegram_id": 7415893164,
-   "plan_id": "wallet",
-   "amount": 100000,
-   "status": "cancelled",
-   "kind": "wallet_charge",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797332995,
-   "suspended": 0
-  },
-  {
-   "id": 22,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "delivered",
-   "kind": "purchase",
-   "service_name": "Erfanabdollahi",
-   "expires_at": 1799923654,
-   "created_at": 1797331614,
-   "suspended": 0
-  },
-  {
-   "id": 21,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "rejected",
-   "kind": "purchase",
-   "service_name": "erfanabdollahi",
-   "expires_at": null,
-   "created_at": 1797331568,
-   "suspended": 0
-  },
-  {
-   "id": 20,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "deleted",
-   "kind": "purchase",
-   "service_name": "Ghhvvg",
-   "expires_at": 1799899065,
-   "created_at": 1797307036,
-   "suspended": 0
-  },
-  {
-   "id": 19,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "deleted",
-   "kind": "purchase",
-   "service_name": "30",
-   "expires_at": 1799898584,
-   "created_at": 1797306556,
-   "suspended": 0
-  },
-  {
-   "id": 18,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "rejected",
-   "kind": "purchase",
-   "service_name": "Zgbgrd",
-   "expires_at": null,
-   "created_at": 1797306388,
-   "suspended": 0
-  },
-  {
-   "id": 17,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "rejected",
-   "kind": "purchase",
-   "service_name": "Behroz",
-   "expires_at": null,
-   "created_at": 1797306332,
-   "suspended": 0
-  },
-  {
-   "id": 16,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "deleted",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": 1799894531,
-   "created_at": 1797302507,
-   "suspended": 0
-  },
-  {
-   "id": 15,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "rejected",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797302368,
-   "suspended": 0
-  },
-  {
-   "id": 14,
-   "telegram_id": 0,
-   "plan_id": "p1",
-   "amount": 0,
-   "status": "deleted",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797299767,
-   "suspended": 0
-  },
-  {
-   "id": 13,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "deleted",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": 1799889408,
-   "created_at": 1797297388,
-   "suspended": 0
-  },
-  {
-   "id": 12,
-   "telegram_id": 758079268,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "delivered",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": 1799889244,
-   "created_at": 1797297207,
-   "suspended": 0
-  },
-  {
-   "id": 11,
-   "telegram_id": 7415893164,
-   "plan_id": "p2",
-   "amount": 179000,
-   "status": "deleted",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": 1799888131,
-   "created_at": 1797294219,
-   "suspended": 0
-  },
-  {
-   "id": 10,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "cancelled",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797294165,
-   "suspended": 0
-  },
-  {
-   "id": 9,
-   "telegram_id": 8331111557,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "pending_approval",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797294017,
-   "suspended": 0
-  },
-  {
-   "id": 8,
-   "telegram_id": 8331111557,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "deleted",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": 1799885953,
-   "created_at": 1797293919,
-   "suspended": 0
-  },
-  {
-   "id": 7,
-   "telegram_id": 8331111557,
-   "plan_id": "trial",
-   "amount": 0,
-   "status": "approved",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797293835,
-   "suspended": 0
-  },
-  {
-   "id": 6,
-   "telegram_id": 7415893164,
-   "plan_id": "trial",
-   "amount": 0,
-   "status": "approved",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797293779,
-   "suspended": 0
-  },
-  {
-   "id": 5,
-   "telegram_id": 7415893164,
-   "plan_id": "trial",
-   "amount": 0,
-   "status": "approved",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797293772,
-   "suspended": 0
-  },
-  {
-   "id": 4,
-   "telegram_id": 7415893164,
-   "plan_id": "trial",
-   "amount": 0,
-   "status": "approved",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797293754,
-   "suspended": 0
-  },
-  {
-   "id": 3,
-   "telegram_id": 758079268,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "delivered",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": 1799885736,
-   "created_at": 1797293702,
-   "suspended": 0
-  },
-  {
-   "id": 2,
-   "telegram_id": 758079268,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "pending_approval",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797291335,
-   "suspended": 0
-  },
-  {
-   "id": 1,
-   "telegram_id": 7415893164,
-   "plan_id": "p1",
-   "amount": 99000,
-   "status": "rejected",
-   "kind": "purchase",
-   "service_name": null,
-   "expires_at": null,
-   "created_at": 1797290100,
-   "suspended": 0
-  }
- ],
- "plans": [
-  {
-   "id": "p1",
-   "title": "پلن ۱",
-   "gb": 30.0,
-   "days": 30,
-   "price": 99000,
-   "inbound_id": null,
-   "category": "عمومی",
-   "panel_id": 0
-  }
- ],
- "panels": [
-  {
-   "id": 1,
-   "name": "پنل اصلی",
-   "url": "95.182.80.25:8443",
-   "inbound_id": 2,
-   "extra_inbounds": "13,15,16",
-   "config_host": "mirajh.morteza1388m1122.ir",
-   "active": 1,
-   "is_default": 0,
-   "services": 3,
-   "delivered": 3
-  }
- ]
-};
+let DATA=null,delivered=[];
+const ENC={"salt":"/i8Eslj6Ac29Lz3Xr91D3Q==","iv":"YC/XKF/NhxviM4dH","ct":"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","iter":200000};
 const tg=window.Telegram&&window.Telegram.WebApp; if(tg){tg.ready();tg.expand();}
 function v(id){return document.getElementById(id).value.trim();}
 function send(o){if(tg&&tg.sendData)tg.sendData(JSON.stringify(o));else alert('داخل تلگرام بازش کن.');}
 function tab(b,id){document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
 document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById(id).classList.add('on');}
-const delivered=DATA.orders.filter(o=>o.status==='delivered');
+function initDash(){delivered=DATA.orders.filter(o=>o.status==='delivered');
 const sales=delivered.reduce((a,o)=>a+o.amount,0);
 document.getElementById('stats').innerHTML=
  [['کل مشتری',DATA.users.length],['سرویس فعال',delivered.length],
@@ -499,6 +123,7 @@ document.getElementById('chart').innerHTML='<div style="display:flex;align-items
  `<div style="flex:1;text-align:center"><small>${d.amt?d.amt.toLocaleString():''}</small>
  <div style="height:${Math.max(4,Math.round(d.amt/max*100))}px;background:linear-gradient(#38bdf8,#2563eb);border-radius:8px 8px 0 0;margin-top:4px"></div>
  <small>${d.key.slice(5)}</small></div>`).join('')+'</div>';
+}
 function renderCust(){const q=v('search');
  document.getElementById('custs').innerHTML=DATA.users
  .filter(u=>!q||(u.first_name+u.username+u.telegram_id).includes(q))
@@ -512,7 +137,6 @@ function renderCust(){const q=v('search');
  <div style="flex:1;text-align:center">💰 موجودی<br><b>${u.balance.toLocaleString()}</b> تومان</div>
  <div style="flex:1;text-align:center">💎 سرویس فعال<br><b>${svc}</b></div>
  <div style="flex:1;text-align:center">🏆 امتیاز<br><b>${u.points}</b></div></div></div>`;}).join('');}
-renderCust();
 function showCust(uid){const u=DATA.users.find(x=>x.telegram_id===uid);
  document.getElementById('uid').value=uid;
  const svc=DATA.orders.filter(o=>o.telegram_id===uid&&o.status==='delivered');
@@ -532,15 +156,15 @@ let curF='';function renderOrd(f){curF=f;const pend=DATA.orders.filter(o=>o.stat
  DATA.orders.filter(o=>(!f||o.status===f)&&(!kind||o.kind===kind)&&(!q||String(o.id).includes(q)||String(o.telegram_id).includes(q)||String(o.amount).includes(q))).sort((a,b)=>sort==='hi'?b.amount-a.amount:sort==='lo'?a.amount-b.amount:sort==='old'?a.id-b.id:b.id-a.id).map(o=>`<tr><td>${o.id}</td><td>${(DATA.users.find(u=>u.telegram_id===o.telegram_id)||{}).first_name||''}<br><small>${o.telegram_id}</small></td><td>${o.plan_id}${o.service_name?'<br><small>'+o.service_name+'</small>':''}</td><td>${o.amount.toLocaleString()} تومان</td><td><span class="badge">${{delivered:'✅ تحویل‌شده',pending_approval:'⏳ در انتظار تأیید',cancelled:'🚫 لغوشده',rejected:'❌ ردشده',deleted:'🗑 حذف‌شده',checkout:'🛒 در حال پرداخت',awaiting_receipt:'🧾 منتظر رسید'}[o.status]||o.status}</span>${o.status==='pending_approval'?`<div class="row"><button class="act green" onclick="send({action:'admin_approve_order',order_id:${o.id}})">✅ تأیید</button><button class="act red" onclick="if(confirm('سفارش رد شود؟'))send({action:'admin_reject_order',order_id:${o.id}})">❌ رد</button></div>`:''}</td></tr>`).join('');}
 function exportCSV(){const rows=[['id','customer','plan','amount','status'],...DATA.orders.map(o=>[o.id,o.telegram_id,o.plan_id,o.amount,o.status])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click();}
-renderOrd('');
-document.getElementById('plans').innerHTML=DATA.plans.map(p=>
+function renderPlans(){document.getElementById('plans').innerHTML=DATA.plans.map(p=>
  `<div class="card"><b>${p.title}</b><br><small>${p.gb} گیگ — ${p.days} روز — ${p.price.toLocaleString()} تومان (${p.id})</small>
  <div class="row"><input id="pt${p.id}" value="${p.title}" style="flex:1"><input id="pg${p.id}" type="number" value="${p.gb}" style="width:70px"></div>
  <div class="row"><input id="pd${p.id}" type="number" value="${p.days}" style="flex:1"><input id="pp${p.id}" type="number" value="${p.price}" style="flex:1"><input id="ppn${p.id}" type="number" value="${p.panel_id||0}" placeholder="شماره پنل" style="width:80px"></div>
  <button class="act" onclick="send({action:'admin_edit_plan',plan_id:'${p.id}',title:document.getElementById('pt${p.id}').value,gb:+document.getElementById('pg${p.id}').value,days:+document.getElementById('pd${p.id}').value,price:+document.getElementById('pp${p.id}').value,panel_id:+document.getElementById('ppn${p.id}').value})">✏️ ویرایش پلن</button>
  <button class="act red" onclick="if(confirm('پلن حذف شود؟'))send({action:'admin_delete_plan',plan_id:'${p.id}'})">🗑 حذف پلن</button></div>`).join('');
+}
 function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
-document.getElementById('panelList').innerHTML=(DATA.panels&&DATA.panels.length?DATA.panels.map(pn=>
+function renderPanels(){document.getElementById('panelList').innerHTML=(DATA.panels&&DATA.panels.length?DATA.panels.map(pn=>
  `<div class="card"><b>${pn.active?'✅':'⏸'} #${pn.id} ${esc(pn.name)}${pn.is_default?' ⭐ پیش‌فرض':''}</b><br>
  <small>🌐 ${esc(pn.url)||'-'} | اینباند ${pn.inbound_id}${pn.extra_inbounds?' + '+esc(pn.extra_inbounds):''} | ${pn.active?'فعال':'غیرفعال'}</small><br>
  <small>💎 ${pn.services||0} سرویس فعال | ✅ ${pn.delivered||0} تحویل‌شده</small>
@@ -556,4 +180,6 @@ document.getElementById('panelList').innerHTML=(DATA.panels&&DATA.panels.length?
  <div class="row"><button class="act" onclick="send({action:'admin_toggle_panel',panel_id:${pn.id}})">${pn.active?'⏸ غیرفعال کن':'▶️ فعال کن'}</button>
  <button class="act red" onclick="if(confirm('پنل حذف شود؟ سرویس‌های روی این پنل دیگه از ربات مدیریت نمی‌شن.'))send({action:'admin_delete_panel',panel_id:${pn.id}})">🗑 حذف پنل</button></div></div>`).join('')
  :'<div class="card">پنلی ثبت نشده.</div>');
+}
+function init(){initDash();renderCust();renderOrd('');renderPlans();renderPanels();}
 </script></body></html>
