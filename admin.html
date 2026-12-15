@@ -32,6 +32,16 @@ small{color:#93a4c8}
 .st-checkout,.st-awaiting_receipt{background:#1e3a5f;color:#93c5fd}
 .ocard .acts{display:flex;gap:8px;margin-top:10px}.ocard .acts button{flex:1;margin:0;padding:12px;font-size:15px}
 .oempty{text-align:center;color:#93a4c8;padding:28px 0}
+.pcard{background:linear-gradient(160deg,#182653,#111a38);border:1px solid #2a3d7d;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 6px 18px rgba(0,0,0,.3);position:relative;overflow:hidden}
+.pcard:before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#38bdf8,#a78bfa)}
+.pcard .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pcard .name{font-size:17px;font-weight:bold;color:#38bdf8}
+.pcard .meta{color:#93a4c8;font-size:13px;margin-top:10px;background:#0b1226;border:1px solid #22315f;border-radius:12px;padding:10px;line-height:2;word-break:break-all}
+.pcard .pstats{display:flex;gap:8px;margin-top:10px}
+.pcard .pstats div{flex:1;text-align:center;background:#0b1226;border:1px solid #22315f;border-radius:12px;padding:10px 4px;font-size:13px;color:#93a4c8}
+.pcard .pstats b{display:block;font-size:19px;color:#fbbf24;margin-top:2px}
+.pst{border-radius:20px;padding:3px 12px;font-size:12px;font-weight:bold;white-space:nowrap}
+.pst-on{background:#14532d;color:#86efac}.pst-off{background:#374151;color:#d1d5db}
 </style></head><body><header><h1>🌐 وب‌پنل مدیریت nano_box</h1><small>داشبورد • مشتری‌ها • سفارش‌ها • پلن‌ها • پنل‌ها</small></header>
 <nav>
 <button class="on" onclick="tab(this,'dash')">📊 داشبورد</button>
@@ -579,9 +589,9 @@ function renderPlans(){document.getElementById('plans').innerHTML=DATA.plans.map
 }
 function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 function renderPanels(){document.getElementById('panelList').innerHTML=(DATA.panels&&DATA.panels.length?DATA.panels.map(pn=>
- `<div class="card"><b>${pn.active?'✅':'⏸'} #${pn.id} ${esc(pn.name)}${pn.is_default?' ⭐ پیش‌فرض':''}</b><br>
- <small>🌐 ${esc(pn.url)||'-'} | اینباند ${pn.inbound_id}${pn.extra_inbounds?' + '+esc(pn.extra_inbounds):''} | ${pn.active?'فعال':'غیرفعال'}</small><br>
- <small>💎 ${pn.services||0} سرویس فعال | ✅ ${pn.delivered||0} تحویل‌شده</small>
+ `<div class="pcard"><div class="top"><span class="name">🖥 #${pn.id} ${esc(pn.name)}${pn.is_default?' ⭐':''}</span><span class="pst ${pn.active?'pst-on':'pst-off'}">${pn.active?'✅ فعال':'⏸ غیرفعال'}</span></div>
+ <div class="meta">🌐 ${esc(pn.url)||'-'}<br>🔌 اینباند ${pn.inbound_id}${pn.extra_inbounds?' + '+esc(pn.extra_inbounds):''}${pn.is_default?'<br>⭐ پنل پیش‌فرض':''}</div>
+ <div class="pstats"><div>💎 سرویس فعال<b>${pn.services||0}</b></div><div>✅ تحویل‌شده<b>${pn.delivered||0}</b></div></div>
  <div class="row"><input id="en${pn.id}" value="${esc(pn.name)}" placeholder="نام پنل" style="flex:1">
  <input id="ei${pn.id}" type="number" value="${pn.inbound_id||''}" placeholder="اینباند" style="width:90px"></div>
  <input id="ex${pn.id}" value="${esc(pn.extra_inbounds)}" placeholder="اینباندهای اضافی (13,15)">
