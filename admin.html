@@ -26,7 +26,7 @@ small{color:#93a4c8}
 <script>async function unlock(){const v=document.getElementById('pin').value;
 const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
 const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-if(hex==='ad4ada69af8e795a6fe173b6cfb66d639f6e2c4f54e828698ce46c75db6bcee9'){document.getElementById('lock').remove();sessionStorage.setItem('nbok','1');}
+if(hex==='d8b09681491a4c64181b1d383f73fc5dcd1478753da72c5aab2fcbd1e6dee4a4'){document.getElementById('lock').remove();sessionStorage.setItem('nbok','1');}
 else document.getElementById('pinerr').textContent='رمز اشتباه است ❌';}
 if(sessionStorage.getItem('nbok'))document.getElementById('lock').remove();</script>
 <header><h1>🌐 وب‌پنل مدیریت nano_box</h1><small>داشبورد • مشتری‌ها • سفارش‌ها • پلن‌ها • پنل‌ها</small></header>
