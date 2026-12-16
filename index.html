@@ -3746,22 +3746,22 @@
 </script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0f0f14;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;padding:10px 8px 24px}
-h1{font-size:18px;text-align:center;margin:2px 0 10px}
-#search{width:100%;padding:11px 14px;border-radius:14px;border:1px solid #2c2c38;background:#1a1a23;color:#fff;font-size:16px;outline:none;margin-bottom:10px}
+body{background:#0f0f14;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;padding:6px 6px 16px}
+h1{font-size:16px;text-align:center;margin:2px 0 6px}
+#search{width:100%;padding:8px 12px;border-radius:12px;border:1px solid #2c2c38;background:#1a1a23;color:#fff;font-size:14px;outline:none;margin-bottom:6px}
 #search:focus{border-color:#e91e63}
-#count{text-align:center;color:#9a9aad;font-size:12px;margin-bottom:8px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(5,1fr)}}
-.card{background:#1a1a23;border:1px solid #262633;border-radius:13px;overflow:hidden;cursor:pointer;transition:transform .12s}
+#count{text-align:center;color:#9a9aad;font-size:11px;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(6,1fr)}}
+.card{background:#1a1a23;border:1px solid #262633;border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .12s}
 .card:active{transform:scale(.96)}
-.ph{aspect-ratio:4/5;width:100%;position:relative;background:linear-gradient(135deg,#3a1c4d,#7b1e4f)}
+.ph{aspect-ratio:1/1;width:100%;position:relative;background:linear-gradient(135deg,#3a1c4d,#7b1e4f)}
 .ph img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
-.fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:52px;font-weight:bold;color:#ffb3d1}
+.fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:34px;font-weight:bold;color:#ffb3d1}
 .ph.noimg .fallback{display:flex}
-.info{position:absolute;top:5px;inset-inline-start:5px;z-index:2;width:27px;height:27px;border:none;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:15px;cursor:pointer;line-height:1}
-.playbadge{position:absolute;bottom:5px;inset-inline-end:5px;z-index:2;background:rgba(233,30,99,.92);color:#fff;font-size:11px;padding:2px 7px;border-radius:99px;pointer-events:none}
-.name{padding:7px 4px;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+.info{position:absolute;top:3px;inset-inline-start:3px;z-index:2;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer;line-height:1}
+.playbadge{position:absolute;bottom:3px;inset-inline-end:3px;z-index:2;background:rgba(233,30,99,.92);color:#fff;font-size:9px;padding:1px 5px;border-radius:99px;pointer-events:none}
+.name{padding:4px 2px;font-size:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
 #empty{display:none;text-align:center;color:#9a9aad;padding:40px 0}
 #backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10}
 #sheet{display:none;position:fixed;left:0;right:0;bottom:0;z-index:11;background:#17171f;border-top:1px solid #2c2c38;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
@@ -3776,7 +3776,7 @@ h1{font-size:18px;text-align:center;margin:2px 0 10px}
 <body>
 <h1>⭐ لیست اسم‌ها</h1>
 <input id="search" type="search" placeholder="🔎 جستجوی اسم…" autocomplete="off">
-<div id="count"></div><div style="text-align:center;color:#9a9aad;font-size:12px;margin:-6px 0 12px">▶️ روی عکس بزن تا فیلم‌هاش توی ربات بیاد · 🌐 یعنی سایت‌ها</div>
+<div id="count"></div><div style="text-align:center;color:#9a9aad;font-size:11px;margin:-2px 0 8px">▶️ روی عکس بزن تا فیلم‌هاش توی ربات بیاد · 🌐 یعنی سایت‌ها</div>
 <div class="grid" id="grid"></div>
 <div id="empty">❌ اسمی پیدا نشد</div>
 <div id="backdrop"></div>
