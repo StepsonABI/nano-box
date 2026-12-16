@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>▶️ پخش فیلم</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+#wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+#wrap:fullscreen{aspect-ratio:auto;height:100%}
+#wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#bar{padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+#title{font-size:15px;text-align:center;direction:ltr;line-height:1.5}
+button{padding:14px;border:none;border-radius:13px;font-size:16px;cursor:pointer;color:#fff}
+#fs{background:#e91e63;font-weight:bold}
+#close{background:#2c2c38}
+#hint{text-align:center;color:#9a9aad;font-size:13px;line-height:1.8}
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>
+<div id="bar">
+<div id="title"></div>
+<button id="fs">⛶ تمام‌صفحه</button>
+<button id="close">⬅️ بستن</button>
+<div id="hint">اگه فیلم پخش نشد، VPN رو چک کن و یه بار صفحه رو ببند و دوباره باز کن.</div>
+</div>
+<script>
+var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}}catch(e){}
+var p=new URLSearchParams(location.search);
+var site=(p.get('site')||'xvideos').toLowerCase();
+var id=(p.get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
+var title=p.get('title')||'';
+var host=site==='xnxx'?'www.xnxx.com':'www.xvideos.com';
+if(id){document.getElementById('player').src='https://'+host+'/embedframe/'+id;}
+document.getElementById('title').textContent=title;
+function goFullscreen(){
+  var wrap=document.getElementById('wrap');
+  try{if(tg&&tg.requestFullscreen){tg.requestFullscreen();}}catch(e){}
+  try{
+    var el=wrap;
+    if(el.requestFullscreen){el.requestFullscreen();}
+    else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}
+  }catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}catch(e){}
+}
+document.getElementById('fs').onclick=goFullscreen;
+document.getElementById('close').onclick=function(){
+  try{if(document.fullscreenElement){document.exitFullscreen();}}catch(e){}
+  try{if(tg&&tg.exitFullscreen){tg.exitFullscreen();}}catch(e){}
+  try{if(tg){tg.close();return;}}catch(e){}
+  history.back();
+};
+</script>
+</body>
+</html>
