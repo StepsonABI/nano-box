@@ -3826,7 +3826,8 @@ var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.
   try{tg.setHeaderColor('#000000');}catch(e){}
   try{tg.setBackgroundColor('#000000');}catch(e){}
   try{tg.setBottomBarColor('#000000');}catch(e){}}}catch(e){}
-function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));}catch(e){}}
+function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));
+  if(tg&&tg.isFullscreen&&typeof lockLandscapeSoon==='function')lockLandscapeSoon();}catch(e){}}
 try{if(tg&&tg.onEvent){tg.onEvent('fullscreenChanged',syncFs);tg.onEvent('viewportChanged',syncFs);
   tg.onEvent('fullscreenFailed',function(){browserFs();});}}catch(e){}
 syncFs();
@@ -3957,6 +3958,31 @@ if(hls||mp4){
   else document.getElementById('hint').textContent='❌ لینک فیلم معتبر نیست.';
   document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن.';
 }
+function isLandscape(){
+  try{if(screen.orientation&&screen.orientation.type)
+    return screen.orientation.type.indexOf('landscape')===0;}catch(e){}
+  return window.innerWidth>window.innerHeight;
+}
+function lockLandscape(){
+  // Rotate to landscape. screen.orientation.lock only takes effect in
+  // fullscreen (browser or Telegram), so this is retried after entering.
+  try{if(screen.orientation&&screen.orientation.lock){
+    var pr=screen.orientation.lock('landscape');
+    if(pr&&pr.catch)pr.catch(function(){});}}catch(e){}
+  // tg.lockOrientation() locks the CURRENT orientation (the inline SDK
+  // ignores any argument), so only call it once already landscape --
+  // calling it in portrait would lock portrait and block rotation.
+  try{if(tg&&tg.lockOrientation&&isLandscape())tg.lockOrientation('landscape');}catch(e){}
+}
+function lockLandscapeSoon(){
+  lockLandscape();
+  [120,400,900,1600].forEach(function(ms){setTimeout(lockLandscape,ms);});
+}
+try{if(screen.orientation&&screen.orientation.addEventListener)
+  screen.orientation.addEventListener('change',function(){
+    if(document.body.classList.contains('fs'))lockLandscape();});}catch(e){}
+window.addEventListener('orientationchange',function(){
+  if(document.body.classList.contains('fs'))lockLandscapeSoon();});
 function browserFs(){
   var wrap=document.getElementById('wrap');
   document.body.classList.add('fs');
@@ -3965,23 +3991,30 @@ function browserFs(){
     if(wrap.requestFullscreen){pr=wrap.requestFullscreen({navigationUI:'hide'});}
     else if(wrap.webkitRequestFullscreen){wrap.webkitRequestFullscreen();}
     else if(vid.webkitEnterFullscreen){vid.webkitEnterFullscreen();}
-    if(pr&&pr.catch)pr.catch(function(){try{wrap.requestFullscreen();}catch(e){}});
+    if(pr&&pr.then)pr.then(lockLandscapeSoon).catch(function(){
+      try{var p2=wrap.requestFullscreen();
+        if(p2&&p2.then)p2.then(lockLandscapeSoon).catch(function(){});
+      }catch(e){}});
   }catch(e){try{wrap.requestFullscreen();}catch(e2){}}
+  lockLandscapeSoon();
 }
 function goFullscreen(){
   document.body.classList.add('fs');
+  lockLandscape(); // try before fullscreen too (some WebViews allow it)
   var tgFs=false;
   try{
     if(tg&&tg.requestFullscreen&&(!tg.isVersionAtLeast||tg.isVersionAtLeast('8.0'))){
       tg.requestFullscreen();tgFs=true;
-      try{if(tg.lockOrientation)tg.lockOrientation();}catch(e){}
+      // Rotate once Telegram fullscreen lands; retry a few times because
+      // the client applies fullscreen asynchronously.
+      lockLandscapeSoon();
       // If client silently ignores it (status bar stays), fall back to
       // browser fullscreen which hides system bars.
       setTimeout(function(){try{if(!(tg&&tg.isFullscreen)&&!document.fullscreenElement)browserFs();}catch(e){}},700);
     }
   }catch(e){tgFs=false;}
   if(!tgFs)browserFs();
-  try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}catch(e){}
+  lockLandscapeSoon();
 }
 document.getElementById('frame').addEventListener('pointermove',function(e){
   if(e.pointerType==='mouse'&&(hls||mp4))showControls();},{passive:true});
@@ -3997,7 +4030,8 @@ function exitFullscreenAll(){
 }
 document.getElementById('exitfs').onclick=function(e){e.stopPropagation();exitFullscreenAll();keepControls();};
 document.addEventListener('fullscreenchange',function(){
-  if(!document.fullscreenElement)document.body.classList.remove('fs');});
+  if(document.fullscreenElement)lockLandscapeSoon();
+  else document.body.classList.remove('fs');});
 document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{if(tg){tg.close();return;}}catch(e){}
