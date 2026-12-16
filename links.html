@@ -68,7 +68,10 @@ function render(list){
 function openSheet(name){
   document.getElementById('sheetName').textContent='⭐ '+name;
   var q=encodeURIComponent(name.toLowerCase()).replace(/%20/g,'+'),d=slug(name);
-  document.getElementById('playbtn').href='https://t.me/porn_tel_robot?start=play_'+d;
+  var pb=document.getElementById('playbtn');
+  pb.href='https://t.me/porn_tel_robot?start=play_'+d;
+  pb.onclick=function(ev){try{var t=window.Telegram&&window.Telegram.WebApp;
+    if(t&&t.openTelegramLink){ev.preventDefault();t.openTelegramLink(pb.href);}}catch(e){}};
   var box=document.getElementById('sites');box.innerHTML='';
   SITES.forEach(function(s){
     var a=document.createElement('a');
@@ -96,7 +99,8 @@ fetch('extras.json?t='+Date.now()).then(function(r){return r.ok?r.json():[];}).t
   ex.forEach(function(e){if(!e||!e.name)return;var it=have[e.name.toLowerCase()];
     if(it){if(e.photo)it.img=e.photo;}else{var ni={name:e.name,img:e.photo||null};DATA.push(ni);have[e.name.toLowerCase()]=ni;}});
   DATA.sort(function(a,b){return a.name.toLowerCase()<b.name.toLowerCase()?-1:1;});
-  render(DATA);
+  var q=document.getElementById('search').value.trim().toLowerCase();
+  render(q?DATA.filter(function(i){return i.name.toLowerCase().indexOf(q)>-1;}):DATA);
 }).catch(function(){});
 </script>
 </body>
