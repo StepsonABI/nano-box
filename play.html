@@ -71,6 +71,25 @@ document.getElementById('title').textContent=p.get('title')||'';
 var vid=document.getElementById('vid');
 function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
+var EMBED={
+    xvideos:'https://www.xvideos.com/embedframe/'+id,
+    pornhub:'https://www.pornhub.com/embed/'+id,
+    xnxx:'https://www.xnxx.com/embedframe/'+id,
+    xhamster:'https://xhamster.com/embed/'+id,
+    redtube:'https://embed.redtube.com/?id='+id,
+    youporn:'https://www.youporn.com/embed/'+id+'/',
+    eporner:'https://www.eporner.com/embed/'+id+'/',
+    tnaflix:'https://player.tnaflix.com/video/'+id,
+    porntrex:'https://www.porntrex.com/embed/'+id
+  };
+function iframeFallback(){
+  // Signed stream URLs expire (~3h); a button tapped later must not dead-end.
+  try{vid.pause();}catch(e){}
+  vid.style.display='none';document.getElementById('seekbar').style.display='none';
+  var fr=document.getElementById('player');
+  if(id&&EMBED[site]){fr.style.display='block';fr.src=EMBED[site];}
+  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه. اگه بار اول پخش نشد یه بار دیگه بزن.';
+}
 if(hls||mp4){
   vid.style.display='block';
   document.getElementById('seekbar').style.display='flex';
@@ -78,7 +97,8 @@ if(hls||mp4){
   if(hls&&vid.canPlayType('application/vnd.apple.mpegurl')){vid.src=hls;}
   else if(hls&&window.Hls&&Hls.isSupported()){
     var h=new Hls({maxBufferLength:30});h.loadSource(hls);h.attachMedia(vid);
-    h.on(Hls.Events.ERROR,function(ev,d){if(d&&d.fatal&&mp4){h.destroy();vid.src=mp4;}});
+    h.on(Hls.Events.ERROR,function(ev,d){if(d&&d.fatal){h.destroy();
+      if(mp4&&vid.src.indexOf(mp4)<0){vid.src=mp4;}else{iframeFallback();}}});
   }else if(mp4){vid.src=mp4;}
   else if(hls){vid.src=hls;}
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
@@ -93,6 +113,7 @@ if(hls||mp4){
     if(vid.duration)time.textContent=fmt(prog.value/1000*vid.duration)+' / '+fmt(vid.duration);});
   prog.addEventListener('change',function(){scrubbing=false;
     if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;});
+  vid.addEventListener('error',function(){if(vid.currentTime<1)iframeFallback();},true);
   var lastTap=0,lastX=0;
   vid.addEventListener('touchend',function(e){
     var t=e.changedTouches[0],now=Date.now(),r=vid.getBoundingClientRect();
@@ -101,29 +122,20 @@ if(hls||mp4){
     }else{lastTap=now;lastX=t.clientX;}
   },{passive:true});
 }else{
-  var EMBED={
-    xvideos:'https://www.xvideos.com/embedframe/'+id,
-    pornhub:'https://www.pornhub.com/embed/'+id,
-    xnxx:'https://www.xnxx.com/embedframe/'+id,
-    xhamster:'https://xhamster.com/embed/'+id,
-    redtube:'https://embed.redtube.com/?id='+id,
-    youporn:'https://www.youporn.com/embed/'+id+'/',
-    eporner:'https://www.eporner.com/embed/'+id+'/',
-    tnaflix:'https://player.tnaflix.com/video/'+id,
-    porntrex:'https://www.porntrex.com/embed/'+id
-  };
   var fr=document.getElementById('player');fr.style.display='block';
-  if(id)fr.src=EMBED[site]||EMBED.xvideos;
+  if(id&&EMBED[site])fr.src=EMBED[site];
+  else document.getElementById('hint').textContent='❌ لینک فیلم معتبر نیست.';
   document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن.';
 }
 function goFullscreen(){
   var wrap=document.getElementById('wrap');
-  try{if(tg&&tg.requestFullscreen){tg.requestFullscreen();}}catch(e){}
-  try{
+  var tgFs=false;
+  try{if(tg&&tg.requestFullscreen){tg.requestFullscreen();tgFs=true;}}catch(e){}
+  if(!tgFs){try{
     if(wrap.requestFullscreen){wrap.requestFullscreen();}
     else if(wrap.webkitRequestFullscreen){wrap.webkitRequestFullscreen();}
     else if(vid.webkitEnterFullscreen){vid.webkitEnterFullscreen();}
-  }catch(e){}
+  }catch(e){}}
   try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}catch(e){}
 }
 document.getElementById('fs').onclick=goFullscreen;
