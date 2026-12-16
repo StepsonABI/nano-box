@@ -3755,11 +3755,13 @@ body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-heigh
    height below a slim 48px strip for Telegram's Close header. No forced
    16/9 box (that left big black side bars on 4:3-ish videos): native video
    uses object-fit:contain, embed players letterbox themselves. */
-#wrap:fullscreen{height:100%;width:100%;padding:48px 0 0;align-items:stretch}
-#wrap:fullscreen #frame{width:100vw;height:calc(100dvh - 48px);aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
-body.tgfs #wrap{height:100dvh;padding:48px 0 0;align-items:stretch}
-body.tgfs #frame{width:100vw;height:calc(100dvh - 48px);aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
-body.tgfs #bar{display:none}
+html,body{background:#000}
+#wrap:fullscreen{height:100%;width:100%;padding:0;align-items:stretch;background:#000}
+#wrap:fullscreen #frame{width:100vw;height:100dvh;aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
+body.tgfs,body.fs{height:100dvh;overflow:hidden;background:#000}
+body.tgfs #wrap,body.fs #wrap{height:100dvh;padding:0;align-items:stretch;background:#000}
+body.tgfs #frame,body.fs #frame{width:100vw;height:100dvh;aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
+body.tgfs #bar,body.fs #bar,#wrap:fullscreen+#bar{display:none}
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
  padding:10px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
  background:linear-gradient(transparent,rgba(0,0,0,.85))}
@@ -3774,7 +3776,7 @@ body.tgfs #bar{display:none}
 #fs{background:#e91e63;font-weight:bold}
 #close{background:#2c2c38}
 #hint{text-align:center;color:#9a9aad;font-size:13px;line-height:1.8}
-#exitfs{display:none;position:absolute;top:10px;right:10px;z-index:20;padding:10px 14px;border:none;
+#exitfs{display:none;position:absolute;top:56px;right:10px;z-index:20;padding:10px 14px;border:none;
  border-radius:99px;background:rgba(233,30,99,.95);color:#fff;font-size:14px;font-weight:bold;cursor:pointer;
  box-shadow:0 2px 10px rgba(0,0,0,.6)}
 body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
@@ -3820,9 +3822,13 @@ body.hideui{cursor:none}
 <div id="hint">جلو/عقب: دکمه‌های ⏪ ⏩ روی فیلم یا دو بار بزن روی چپ/راست فیلم. اگه پخش نشد VPN رو چک کن.</div>
 </div>
 <script>
-var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}}catch(e){}
+var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();
+  try{tg.setHeaderColor('#000000');}catch(e){}
+  try{tg.setBackgroundColor('#000000');}catch(e){}
+  try{tg.setBottomBarColor('#000000');}catch(e){}}}catch(e){}
 function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));}catch(e){}}
-try{if(tg&&tg.onEvent){tg.onEvent('fullscreenChanged',syncFs);tg.onEvent('viewportChanged',syncFs);}}catch(e){}
+try{if(tg&&tg.onEvent){tg.onEvent('fullscreenChanged',syncFs);tg.onEvent('viewportChanged',syncFs);
+  tg.onEvent('fullscreenFailed',function(){browserFs();});}}catch(e){}
 syncFs();
 var p=new URLSearchParams(location.search);
 var site=(p.get('site')||'xvideos').toLowerCase();
@@ -3951,16 +3957,30 @@ if(hls||mp4){
   else document.getElementById('hint').textContent='❌ لینک فیلم معتبر نیست.';
   document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن.';
 }
-function goFullscreen(){
-  document.body.classList.add('fs');
+function browserFs(){
   var wrap=document.getElementById('wrap');
-  var tgFs=false;
-  try{if(tg&&tg.requestFullscreen){tg.requestFullscreen();tgFs=true;}}catch(e){}
-  if(!tgFs){try{
-    if(wrap.requestFullscreen){wrap.requestFullscreen();}
+  document.body.classList.add('fs');
+  try{
+    var pr=null;
+    if(wrap.requestFullscreen){pr=wrap.requestFullscreen({navigationUI:'hide'});}
     else if(wrap.webkitRequestFullscreen){wrap.webkitRequestFullscreen();}
     else if(vid.webkitEnterFullscreen){vid.webkitEnterFullscreen();}
-  }catch(e){}}
+    if(pr&&pr.catch)pr.catch(function(){try{wrap.requestFullscreen();}catch(e){}});
+  }catch(e){try{wrap.requestFullscreen();}catch(e2){}}
+}
+function goFullscreen(){
+  document.body.classList.add('fs');
+  var tgFs=false;
+  try{
+    if(tg&&tg.requestFullscreen&&(!tg.isVersionAtLeast||tg.isVersionAtLeast('8.0'))){
+      tg.requestFullscreen();tgFs=true;
+      try{if(tg.lockOrientation)tg.lockOrientation();}catch(e){}
+      // If client silently ignores it (status bar stays), fall back to
+      // browser fullscreen which hides system bars.
+      setTimeout(function(){try{if(!(tg&&tg.isFullscreen)&&!document.fullscreenElement)browserFs();}catch(e){}},700);
+    }
+  }catch(e){tgFs=false;}
+  if(!tgFs)browserFs();
   try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}catch(e){}
 }
 document.getElementById('frame').addEventListener('pointermove',function(e){
@@ -3970,6 +3990,7 @@ function exitFullscreenAll(){
   document.body.classList.remove('fs');
   try{if(document.fullscreenElement){document.exitFullscreen();}}catch(e){}
   try{if(document.webkitFullscreenElement){document.webkitExitFullscreen();}}catch(e){}
+  try{if(tg&&tg.unlockOrientation)tg.unlockOrientation();}catch(e){}
   try{if(tg&&tg.exitFullscreen){tg.exitFullscreen();}}catch(e){}
   try{if(screen.orientation&&screen.orientation.unlock){screen.orientation.unlock();}}catch(e){}
   setTimeout(syncFs,300);
