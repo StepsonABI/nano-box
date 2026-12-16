@@ -35,14 +35,6 @@ body.tgfs #bar{display:none}
 #fs{background:#e91e63;font-weight:bold}
 #close{background:#2c2c38}
 #hint{text-align:center;color:#9a9aad;font-size:13px;line-height:1.8}
-#shield{position:absolute;inset:0;z-index:4;background:transparent;display:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#shield.on{display:block}
-#lockbtn{position:absolute;right:8px;top:42%;z-index:6;display:none;padding:10px 14px;border-radius:999px;
- border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;font-size:14px;cursor:pointer}
-#lockbtn.show{display:block}
-#lockbtn.open{background:#e91e63;border-color:#e91e63}
-#toast{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);z-index:6;display:none;
- background:rgba(0,0,0,.8);color:#fff;padding:9px 14px;border-radius:999px;font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -58,9 +50,6 @@ body.tgfs #bar{display:none}
 <button id="fwd10">10 ⏩</button>
 <div id="time">0:00 / 0:00</div>
 </div>
-<div id="shield"></div>
-<button id="lockbtn">🔓 کنترل پلیر</button>
-<div id="toast"></div>
 </div>
 </div>
 <div id="bar">
@@ -125,30 +114,7 @@ if(hls||mp4){
   };
   var fr=document.getElementById('player');fr.style.display='block';
   if(id)fr.src=EMBED[site]||EMBED.xvideos;
-  // Click-shield: absorbs taps so embed ads can't open Google/popups.
-  var shield=document.getElementById('shield'),lockbtn=document.getElementById('lockbtn'),
-      toast=document.getElementById('toast'),lockTimer=null,countTimer=null,toastTimer=null;
-  lockbtn.classList.add('show');
-  document.getElementById('hint').textContent='🛡️ قفل ضدتبلیغ فعاله و تبلیغ‌های داخل پلیر هم دیگه گوگل/مرورگر باز نمی‌کنن. برای پخش دکمه «🔓 کنترل پلیر» رو بزن بعد روی ▶️ فیلم بزن؛ اگه بار اول پخش نشد یه بار دیگه بزن. ۱۵ ثانیه بازه و خودش قفل میشه.';
-  function showToast(t){toast.textContent=t;toast.style.display='block';
-    clearTimeout(toastTimer);toastTimer=setTimeout(function(){toast.style.display='none';},2000);}
-  function setLock(on){
-    clearTimeout(lockTimer);clearInterval(countTimer);
-    shield.classList.toggle('on',on);
-    lockbtn.classList.toggle('open',!on);
-    lockbtn.textContent=on?'🔓 کنترل پلیر':'🔒 قفل کن';
-  }
-  lockbtn.onclick=function(){
-    if(shield.classList.contains('on')){
-      setLock(false);
-      var left=15;lockbtn.textContent='🔒 قفل کن ('+left+')';
-      showToast('🔓 باز شد؛ پخش/جلو بردن رو بزن');
-      countTimer=setInterval(function(){left--;if(left>0)lockbtn.textContent='🔒 قفل کن ('+left+')';},1000);
-      lockTimer=setTimeout(function(){setLock(true);showToast('🛡️ قفل ضدتبلیغ فعال شد');},15000);
-    }else{setLock(true);showToast('🛡️ قفل ضدتبلیغ فعال شد');}
-  };
-  shield.onclick=function(){showToast('🛡️ قفله؛ دکمه «🔓 کنترل پلیر» رو بزن');};
-  setLock(true);
+  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن.';
 }
 function goFullscreen(){
   var wrap=document.getElementById('wrap');
