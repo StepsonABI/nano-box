@@ -85,9 +85,19 @@ if(hls||mp4){
     }else{lastTap=now;lastX=t.clientX;}
   },{passive:true});
 }else{
-  var host=site==='xnxx'?'www.xnxx.com':'www.xvideos.com';
+  var EMBED={
+    xvideos:'https://www.xvideos.com/embedframe/'+id,
+    pornhub:'https://www.pornhub.com/embed/'+id,
+    xnxx:'https://www.xnxx.com/embedframe/'+id,
+    xhamster:'https://xhamster.com/embed/'+id,
+    redtube:'https://embed.redtube.com/?id='+id,
+    youporn:'https://www.youporn.com/embed/'+id+'/',
+    eporner:'https://www.eporner.com/embed/'+id+'/',
+    tnaflix:'https://player.tnaflix.com/video/'+id,
+    porntrex:'https://www.porntrex.com/embed/'+id
+  };
   var fr=document.getElementById('player');fr.style.display='block';
-  if(id)fr.src='https://'+host+'/embedframe/'+id;
+  if(id)fr.src=EMBED[site]||EMBED.xvideos;
 }
 function goFullscreen(){
   var wrap=document.getElementById('wrap');
