@@ -3786,6 +3786,9 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
 #loading{display:none;position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);z-index:14;
  color:#fff;font-size:16px;background:rgba(0,0,0,.55);padding:10px 16px;border-radius:99px}
 #retry{display:none;background:#e91e63;font-weight:bold}
+#seekbar,#exitfs{transition:opacity .35s ease}
+body.hideui #seekbar,body.hideui #exitfs{opacity:0;pointer-events:none!important}
+body.hideui{cursor:none}
 #err{display:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-size:16px;text-align:center;background:rgba(0,0,0,.65);padding:14px 18px;border-radius:14px;line-height:1.9;width:min(88%,420px)}
 </style>
 </head>
@@ -3827,6 +3830,14 @@ var id=(p.get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
 var hls=p.get('hls')||'', mp4=p.get('mp4')||'', thumb=p.get('thumb')||'';
 document.getElementById('title').textContent=p.get('title')||'';
 var vid=document.getElementById('vid');
+var hideTimer=null;
+function showControls(){document.body.classList.remove('hideui');
+  if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}
+  if(!vid.paused&&!vid.ended&&(hls||mp4)){
+    hideTimer=setTimeout(function(){
+      if(!vid.paused&&!vid.ended)document.body.classList.add('hideui');},3000);}}
+function keepControls(){document.body.classList.remove('hideui');
+  if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}}
 function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
 var EMBED={
@@ -3842,6 +3853,7 @@ var EMBED={
   };
 var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1};
 function showRetry(){
+  keepControls();
   // Only our native player for stream sites: no site-player/iframe fallback.
   try{vid.pause();}catch(e){}
   document.getElementById('loading').style.display='none';
@@ -3887,7 +3899,8 @@ if(hls||mp4){
   var bigplay=document.getElementById('bigplay'),playtoggle=document.getElementById('playtoggle');
   function syncPlayUI(){var paused=vid.paused||vid.ended;
     bigplay.style.display=paused?'block':'none';
-    playtoggle.textContent=paused?'▶️':'⏸️';}
+    playtoggle.textContent=paused?'▶️':'⏸️';
+    if(paused)keepControls();else showControls();}
   function tryPlay(){var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){syncPlayUI();});}
   window.tryPlay=tryPlay;
   function togglePlay(){if(vid.paused||vid.ended){tryPlay();}else{vid.pause();}}
@@ -3895,7 +3908,7 @@ if(hls||mp4){
   playtoggle.onclick=function(e){e.stopPropagation();togglePlay();};
   var loading=document.getElementById('loading');
   ['play','pause','ended'].forEach(function(ev){vid.addEventListener(ev,syncPlayUI);});
-  vid.addEventListener('waiting',function(){loading.style.display='block';syncPlayUI();});
+  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();syncPlayUI();});
   ['canplay','playing'].forEach(function(ev){vid.addEventListener(ev,function(){
     loading.style.display='none';syncPlayUI();});});
   loading.style.display='block';
@@ -3907,19 +3920,21 @@ if(hls||mp4){
   syncPlayUI();tryPlay();
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
   function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}}
-  document.getElementById('back10').onclick=function(){seek(-10);};
-  document.getElementById('fwd10').onclick=function(){seek(10);};
+  document.getElementById('back10').onclick=function(){seek(-10);showControls();};
+  document.getElementById('fwd10').onclick=function(){seek(10);showControls();};
   vid.addEventListener('timeupdate',function(){
     if(!scrubbing&&vid.duration)prog.value=Math.round(vid.currentTime/vid.duration*1000);
     time.textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);});
   vid.addEventListener('loadedmetadata',function(){time.textContent=fmt(0)+' / '+fmt(vid.duration);});
-  prog.addEventListener('input',function(){scrubbing=true;
+  prog.addEventListener('input',function(){scrubbing=true;keepControls();
     if(vid.duration)time.textContent=fmt(prog.value/1000*vid.duration)+' / '+fmt(vid.duration);});
   prog.addEventListener('change',function(){scrubbing=false;
-    if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;});
+    if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;showControls();});
   vid.addEventListener('error',function(){if(vid.currentTime<1)nextSource();},true);
   var lastTap=0,lastX=0,tapTimer=null;
   vid.addEventListener('click',function(e){
+    if(document.body.classList.contains('hideui')){showControls();lastTap=0;return;}
+    showControls();
     var now=Date.now(),r=vid.getBoundingClientRect();
     if(now-lastTap<350&&Math.abs(e.clientX-lastX)<90){
       if(tapTimer){clearTimeout(tapTimer);tapTimer=null;}
@@ -3948,7 +3963,9 @@ function goFullscreen(){
   }catch(e){}}
   try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}catch(e){}
 }
-document.getElementById('fs').onclick=goFullscreen;
+document.getElementById('frame').addEventListener('pointermove',function(e){
+  if(e.pointerType==='mouse'&&(hls||mp4))showControls();},{passive:true});
+document.getElementById('fs').onclick=function(){goFullscreen();showControls();};
 function exitFullscreenAll(){
   document.body.classList.remove('fs');
   try{if(document.fullscreenElement){document.exitFullscreen();}}catch(e){}
@@ -3957,7 +3974,7 @@ function exitFullscreenAll(){
   try{if(screen.orientation&&screen.orientation.unlock){screen.orientation.unlock();}}catch(e){}
   setTimeout(syncFs,300);
 }
-document.getElementById('exitfs').onclick=function(e){e.stopPropagation();exitFullscreenAll();};
+document.getElementById('exitfs').onclick=function(e){e.stopPropagation();exitFullscreenAll();keepControls();};
 document.addEventListener('fullscreenchange',function(){
   if(!document.fullscreenElement)document.body.classList.remove('fs');});
 document.getElementById('close').onclick=function(){
