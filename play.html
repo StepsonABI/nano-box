@@ -3785,7 +3785,8 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
 #seekbar #playtoggle{width:48px;font-size:18px;background:#e91e63}
 #loading{display:none;position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);z-index:14;
  color:#fff;font-size:16px;background:rgba(0,0,0,.55);padding:10px 16px;border-radius:99px}
-#siteplayer{background:#2c2c38}
+#retry{display:none;background:#e91e63;font-weight:bold}
+#err{display:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-size:16px;text-align:center;background:rgba(0,0,0,.65);padding:14px 18px;border-radius:14px;line-height:1.9;width:min(88%,420px)}
 </style>
 </head>
 <body>
@@ -3797,6 +3798,7 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
 <iframe id="player" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" style="display:none"></iframe>
 <button id="bigplay">▶️</button>
 <div id="loading">⏳ در حال بارگذاری…</div>
+<div id="err">❌ فیلم پخش نشد.<br>VPN رو چک کن و دوباره تلاش کن.</div>
 <button id="exitfs">⛶ خروج از تمام‌صفحه</button>
 <div id="seekbar" style="display:none">
 <button id="playtoggle">▶️</button>
@@ -3810,7 +3812,7 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
 <div id="bar">
 <div id="title"></div>
 <button id="fs">⛶ تمام‌صفحه</button>
-<button id="siteplayer">🌐 پلیر سایت</button>
+<button id="retry">🔄 دوباره تلاش کن</button>
 <button id="close">⬅️ بستن</button>
 <div id="hint">جلو/عقب: دکمه‌های ⏪ ⏩ روی فیلم یا دو بار بزن روی چپ/راست فیلم. اگه پخش نشد VPN رو چک کن.</div>
 </div>
@@ -3838,14 +3840,17 @@ var EMBED={
     tnaflix:'https://player.tnaflix.com/video/'+id,
     porntrex:'https://www.porntrex.com/embed/'+id
   };
-function iframeFallback(){
-  // Signed stream URLs expire (~3h); a button tapped later must not dead-end.
+var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1};
+function showRetry(){
+  // Only our native player for stream sites: no site-player/iframe fallback.
   try{vid.pause();}catch(e){}
-  vid.style.display='none';document.getElementById('seekbar').style.display='none';document.getElementById('bigplay').style.display='none';
-  var fr=document.getElementById('player');
-  if(id&&EMBED[site]){fr.style.display='block';fr.src=EMBED[site];}
-  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه. اگه بار اول پخش نشد یه بار دیگه بزن.';
+  document.getElementById('loading').style.display='none';
+  document.getElementById('bigplay').style.display='none';
+  document.getElementById('err').style.display='block';
+  document.getElementById('retry').style.display='block';
+  document.getElementById('hint').textContent='اگه باز هم پخش نشد، برگرد توی ربات و فیلم رو دوباره انتخاب کن.';
 }
+document.getElementById('retry').onclick=function(){location.reload();};
 var currentKind='';
 function nextSource(){
   // xHamster MP4 first; if it stalls/errors, reload with HLS only, then embed.
@@ -3853,9 +3858,8 @@ function nextSource(){
     var q=new URLSearchParams(location.search);q.delete('mp4');
     location.replace(location.pathname+'?'+q.toString());return;
   }
-  iframeFallback();
+  showRetry();
 }
-document.getElementById('siteplayer').onclick=function(){iframeFallback();};
 if(hls||mp4){
   vid.style.display='block';
   document.getElementById('seekbar').style.display='flex';
@@ -3877,7 +3881,7 @@ if(hls||mp4){
       if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;h.startLoad();return;}
       if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&medRetry<2){medRetry++;h.recoverMediaError();return;}
       h.destroy();
-      if(mp4&&vid.src.indexOf(mp4)<0){vid.src=mp4;tryPlay();}else{iframeFallback();}});
+      if(mp4&&vid.src.indexOf(mp4)<0){currentKind='mp4';vid.src=mp4;tryPlay();}else{showRetry();}});
   }else if(mp4){currentKind='mp4';vid.src=mp4;}
   else if(hls){currentKind='hls';vid.src=hls;}
   var bigplay=document.getElementById('bigplay'),playtoggle=document.getElementById('playtoggle');
@@ -3923,6 +3927,9 @@ if(hls||mp4){
     }else{lastTap=now;lastX=e.clientX;
       tapTimer=setTimeout(function(){tapTimer=null;togglePlay();},320);}
   });
+}else if(STREAM_SITES[site]){
+  vid.style.display='block';
+  showRetry();
 }else{
   var fr=document.getElementById('player');fr.style.display='block';
   if(id&&EMBED[site])fr.src=EMBED[site];
