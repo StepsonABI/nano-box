@@ -3774,16 +3774,28 @@ body.tgfs #bar{display:none}
 #fs{background:#e91e63;font-weight:bold}
 #close{background:#2c2c38}
 #hint{text-align:center;color:#9a9aad;font-size:13px;line-height:1.8}
+#exitfs{display:none;position:absolute;top:10px;right:10px;z-index:20;padding:10px 14px;border:none;
+ border-radius:99px;background:rgba(233,30,99,.95);color:#fff;font-size:14px;font-weight:bold;cursor:pointer;
+ box-shadow:0 2px 10px rgba(0,0,0,.6)}
+body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
+#bigplay{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:15;
+ width:88px;height:88px;border:none;border-radius:50%;background:rgba(233,30,99,.92);color:#fff;
+ font-size:38px;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.7);line-height:1}
+#bigplay:active{transform:translate(-50%,-50%) scale(.94)}
+#seekbar #playtoggle{width:48px;font-size:18px;background:#e91e63}
 </style>
 </head>
 <body>
 <div id="wrap">
 <div id="frame">
-<video id="vid" controls playsinline preload="metadata" style="display:none"></video>
+<video id="vid" playsinline preload="auto" style="display:none"></video>
 <!-- sandbox: no allow-popups / allow-top-navigation, so embed ad click-throughs
      (xHamster "free full video" overlay etc.) cannot open Google/browser. -->
 <iframe id="player" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" style="display:none"></iframe>
+<button id="bigplay">▶️</button>
+<button id="exitfs">⛶ خروج از تمام‌صفحه</button>
 <div id="seekbar" style="display:none">
+<button id="playtoggle">▶️</button>
 <button id="back10">⏪ 10</button>
 <input id="prog" type="range" min="0" max="1000" value="0">
 <button id="fwd10">10 ⏩</button>
@@ -3824,7 +3836,7 @@ var EMBED={
 function iframeFallback(){
   // Signed stream URLs expire (~3h); a button tapped later must not dead-end.
   try{vid.pause();}catch(e){}
-  vid.style.display='none';document.getElementById('seekbar').style.display='none';
+  vid.style.display='none';document.getElementById('seekbar').style.display='none';document.getElementById('bigplay').style.display='none';
   var fr=document.getElementById('player');
   if(id&&EMBED[site]){fr.style.display='block';fr.src=EMBED[site];}
   document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه. اگه بار اول پخش نشد یه بار دیگه بزن.';
@@ -3835,11 +3847,36 @@ if(hls||mp4){
   if(thumb)vid.poster=thumb;
   if(hls&&vid.canPlayType('application/vnd.apple.mpegurl')){vid.src=hls;}
   else if(hls&&window.Hls&&Hls.isSupported()){
-    var h=new Hls({maxBufferLength:30});h.loadSource(hls);h.attachMedia(vid);
-    h.on(Hls.Events.ERROR,function(ev,d){if(d&&d.fatal){h.destroy();
-      if(mp4&&vid.src.indexOf(mp4)<0){vid.src=mp4;}else{iframeFallback();}}});
+    var h=new Hls({maxBufferLength:30,capLevelToPlayerSize:true,startLevel:-1});
+    h.loadSource(hls);h.attachMedia(vid);
+    h.on(Hls.Events.MANIFEST_PARSED,function(ev,data){
+      // Cap auto quality at 720p: higher levels stall on mobile data and
+      // some masters list AV1 first; h264 <=720p plays everywhere.
+      try{var cap=-1;(data.levels||[]).forEach(function(l,i){
+        if(!l.height||l.height<=720)cap=i;});
+        if(cap>=0)h.autoLevelCapping=cap;}catch(e){}
+      tryPlay();});
+    var netRetry=0,medRetry=0;
+    h.on(Hls.Events.ERROR,function(ev,d){if(!d||!d.fatal)return;
+      if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;h.startLoad();return;}
+      if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&medRetry<2){medRetry++;h.recoverMediaError();return;}
+      h.destroy();
+      if(mp4&&vid.src.indexOf(mp4)<0){vid.src=mp4;tryPlay();}else{iframeFallback();}});
   }else if(mp4){vid.src=mp4;}
   else if(hls){vid.src=hls;}
+  var bigplay=document.getElementById('bigplay'),playtoggle=document.getElementById('playtoggle');
+  function syncPlayUI(){var paused=vid.paused||vid.ended;
+    bigplay.style.display=paused?'block':'none';
+    playtoggle.textContent=paused?'▶️':'⏸️';}
+  function tryPlay(){var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){syncPlayUI();});}
+  window.tryPlay=tryPlay;
+  function togglePlay(){if(vid.paused||vid.ended){tryPlay();}else{vid.pause();}}
+  bigplay.onclick=function(e){e.stopPropagation();tryPlay();};
+  playtoggle.onclick=function(e){e.stopPropagation();togglePlay();};
+  ['play','pause','ended','waiting','canplay'].forEach(function(ev){
+    vid.addEventListener(ev,syncPlayUI);});
+  vid.addEventListener('loadedmetadata',function(){syncPlayUI();tryPlay();});
+  syncPlayUI();tryPlay();
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
   function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}}
   document.getElementById('back10').onclick=function(){seek(-10);};
@@ -3853,13 +3890,15 @@ if(hls||mp4){
   prog.addEventListener('change',function(){scrubbing=false;
     if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;});
   vid.addEventListener('error',function(){if(vid.currentTime<1)iframeFallback();},true);
-  var lastTap=0,lastX=0;
-  vid.addEventListener('touchend',function(e){
-    var t=e.changedTouches[0],now=Date.now(),r=vid.getBoundingClientRect();
-    if(now-lastTap<350&&Math.abs(t.clientX-lastX)<80){
-      seek(t.clientX<r.left+r.width/2?-10:10);lastTap=0;
-    }else{lastTap=now;lastX=t.clientX;}
-  },{passive:true});
+  var lastTap=0,lastX=0,tapTimer=null;
+  vid.addEventListener('click',function(e){
+    var now=Date.now(),r=vid.getBoundingClientRect();
+    if(now-lastTap<350&&Math.abs(e.clientX-lastX)<90){
+      if(tapTimer){clearTimeout(tapTimer);tapTimer=null;}
+      seek(e.clientX<r.left+r.width/2?-10:10);lastTap=0;
+    }else{lastTap=now;lastX=e.clientX;
+      tapTimer=setTimeout(function(){tapTimer=null;togglePlay();},320);}
+  });
 }else{
   var fr=document.getElementById('player');fr.style.display='block';
   if(id&&EMBED[site])fr.src=EMBED[site];
@@ -3867,6 +3906,7 @@ if(hls||mp4){
   document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن.';
 }
 function goFullscreen(){
+  document.body.classList.add('fs');
   var wrap=document.getElementById('wrap');
   var tgFs=false;
   try{if(tg&&tg.requestFullscreen){tg.requestFullscreen();tgFs=true;}}catch(e){}
@@ -3878,9 +3918,19 @@ function goFullscreen(){
   try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}catch(e){}
 }
 document.getElementById('fs').onclick=goFullscreen;
-document.getElementById('close').onclick=function(){
+function exitFullscreenAll(){
+  document.body.classList.remove('fs');
   try{if(document.fullscreenElement){document.exitFullscreen();}}catch(e){}
+  try{if(document.webkitFullscreenElement){document.webkitExitFullscreen();}}catch(e){}
   try{if(tg&&tg.exitFullscreen){tg.exitFullscreen();}}catch(e){}
+  try{if(screen.orientation&&screen.orientation.unlock){screen.orientation.unlock();}}catch(e){}
+  setTimeout(syncFs,300);
+}
+document.getElementById('exitfs').onclick=function(e){e.stopPropagation();exitFullscreenAll();};
+document.addEventListener('fullscreenchange',function(){
+  if(!document.fullscreenElement)document.body.classList.remove('fs');});
+document.getElementById('close').onclick=function(){
+  exitFullscreenAll();
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
 };
