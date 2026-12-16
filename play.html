@@ -5,44 +5,97 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>▶️ پخش فیلم</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 #wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000}
-#wrap:fullscreen{aspect-ratio:auto;height:100%}
-#wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#wrap:fullscreen{aspect-ratio:auto;height:100%;width:100%}
+#wrap video,#wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
+ padding:10px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
+ background:linear-gradient(transparent,rgba(0,0,0,.85))}
+#seekbar button{flex:0 0 auto;width:52px;height:44px;border:none;border-radius:12px;background:rgba(255,255,255,.16);
+ color:#fff;font-size:15px;cursor:pointer}
+#seekbar button:active{background:#e91e63}
+#prog{flex:1;accent-color:#e91e63;height:28px;min-width:0}
+#time{flex:0 0 auto;font-size:12px;color:#fff;min-width:82px;text-align:center}
 #bar{padding:14px 12px;display:flex;flex-direction:column;gap:10px}
 #title{font-size:15px;text-align:center;direction:ltr;line-height:1.5}
-button{padding:14px;border:none;border-radius:13px;font-size:16px;cursor:pointer;color:#fff}
+#bar button{padding:14px;border:none;border-radius:13px;font-size:16px;cursor:pointer;color:#fff}
 #fs{background:#e91e63;font-weight:bold}
 #close{background:#2c2c38}
 #hint{text-align:center;color:#9a9aad;font-size:13px;line-height:1.8}
 </style>
 </head>
 <body>
-<div id="wrap"><iframe id="player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer"></iframe></div>
+<div id="wrap">
+<video id="vid" controls playsinline preload="metadata" style="display:none"></video>
+<iframe id="player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" style="display:none"></iframe>
+<div id="seekbar" style="display:none">
+<button id="back10">⏪ 10</button>
+<input id="prog" type="range" min="0" max="1000" value="0">
+<button id="fwd10">10 ⏩</button>
+<div id="time">0:00 / 0:00</div>
+</div>
+</div>
 <div id="bar">
 <div id="title"></div>
 <button id="fs">⛶ تمام‌صفحه</button>
 <button id="close">⬅️ بستن</button>
-<div id="hint">اگه فیلم پخش نشد، VPN رو چک کن و یه بار صفحه رو ببند و دوباره باز کن.</div>
+<div id="hint">جلو/عقب: دکمه‌های ⏪ ⏩ روی فیلم یا دو بار بزن روی چپ/راست فیلم. اگه پخش نشد VPN رو چک کن.</div>
 </div>
 <script>
 var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}}catch(e){}
 var p=new URLSearchParams(location.search);
 var site=(p.get('site')||'xvideos').toLowerCase();
 var id=(p.get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
-var title=p.get('title')||'';
-var host=site==='xnxx'?'www.xnxx.com':'www.xvideos.com';
-if(id){document.getElementById('player').src='https://'+host+'/embedframe/'+id;}
-document.getElementById('title').textContent=title;
+var hls=p.get('hls')||'', mp4=p.get('mp4')||'', thumb=p.get('thumb')||'';
+document.getElementById('title').textContent=p.get('title')||'';
+var vid=document.getElementById('vid');
+function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+ return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
+if(hls||mp4){
+  vid.style.display='block';
+  document.getElementById('seekbar').style.display='flex';
+  if(thumb)vid.poster=thumb;
+  if(hls&&vid.canPlayType('application/vnd.apple.mpegurl')){vid.src=hls;}
+  else if(hls&&window.Hls&&Hls.isSupported()){
+    var h=new Hls({maxBufferLength:30});h.loadSource(hls);h.attachMedia(vid);
+    h.on(Hls.Events.ERROR,function(ev,d){if(d&&d.fatal&&mp4){h.destroy();vid.src=mp4;}});
+  }else if(mp4){vid.src=mp4;}
+  else if(hls){vid.src=hls;}
+  var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
+  function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}}
+  document.getElementById('back10').onclick=function(){seek(-10);};
+  document.getElementById('fwd10').onclick=function(){seek(10);};
+  vid.addEventListener('timeupdate',function(){
+    if(!scrubbing&&vid.duration)prog.value=Math.round(vid.currentTime/vid.duration*1000);
+    time.textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);});
+  vid.addEventListener('loadedmetadata',function(){time.textContent=fmt(0)+' / '+fmt(vid.duration);});
+  prog.addEventListener('input',function(){scrubbing=true;
+    if(vid.duration)time.textContent=fmt(prog.value/1000*vid.duration)+' / '+fmt(vid.duration);});
+  prog.addEventListener('change',function(){scrubbing=false;
+    if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;});
+  var lastTap=0,lastX=0;
+  vid.addEventListener('touchend',function(e){
+    var t=e.changedTouches[0],now=Date.now(),r=vid.getBoundingClientRect();
+    if(now-lastTap<350&&Math.abs(t.clientX-lastX)<80){
+      seek(t.clientX<r.left+r.width/2?-10:10);lastTap=0;
+    }else{lastTap=now;lastX=t.clientX;}
+  },{passive:true});
+}else{
+  var host=site==='xnxx'?'www.xnxx.com':'www.xvideos.com';
+  var fr=document.getElementById('player');fr.style.display='block';
+  if(id)fr.src='https://'+host+'/embedframe/'+id;
+}
 function goFullscreen(){
   var wrap=document.getElementById('wrap');
   try{if(tg&&tg.requestFullscreen){tg.requestFullscreen();}}catch(e){}
   try{
-    var el=wrap;
-    if(el.requestFullscreen){el.requestFullscreen();}
-    else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}
+    if(wrap.requestFullscreen){wrap.requestFullscreen();}
+    else if(wrap.webkitRequestFullscreen){wrap.webkitRequestFullscreen();}
+    else if(vid.webkitEnterFullscreen){vid.webkitEnterFullscreen();}
   }catch(e){}
   try{if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}}catch(e){}
 }
