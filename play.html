@@ -47,7 +47,9 @@ body.tgfs #bar{display:none}
 <div id="wrap">
 <div id="frame">
 <video id="vid" controls playsinline preload="metadata" style="display:none"></video>
-<iframe id="player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" style="display:none"></iframe>
+<!-- sandbox: no allow-popups / allow-top-navigation, so embed ad click-throughs
+     (xHamster "free full video" overlay etc.) cannot open Google/browser. -->
+<iframe id="player" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" style="display:none"></iframe>
 <div id="seekbar" style="display:none">
 <button id="back10">⏪ 10</button>
 <input id="prog" type="range" min="0" max="1000" value="0">
@@ -125,7 +127,7 @@ if(hls||mp4){
   var shield=document.getElementById('shield'),lockbtn=document.getElementById('lockbtn'),
       toast=document.getElementById('toast'),lockTimer=null,countTimer=null,toastTimer=null;
   lockbtn.classList.add('show');
-  document.getElementById('hint').textContent='🛡️ قفل ضدتبلیغ روی فیلم فعاله تا با زدن روی صفحه گوگل/تبلیغ باز نشه. برای پخش و جلو بردن دکمه «🔓 کنترل پلیر» رو بزن؛ ۱۵ ثانیه باز میشه و خودش قفل میشه. دکمه Close بالای صفحه مال خود تلگرامه و جابه‌جا نمیشه، ولی فیلم پایین‌تر از اون پخش میشه تا روش نیفته.';
+  document.getElementById('hint').textContent='🛡️ قفل ضدتبلیغ فعاله و تبلیغ‌های داخل پلیر هم دیگه گوگل/مرورگر باز نمی‌کنن. برای پخش دکمه «🔓 کنترل پلیر» رو بزن بعد روی ▶️ فیلم بزن؛ اگه بار اول پخش نشد یه بار دیگه بزن. ۱۵ ثانیه بازه و خودش قفل میشه.';
   function showToast(t){toast.textContent=t;toast.style.display='block';
     clearTimeout(toastTimer);toastTimer=setTimeout(function(){toast.style.display='none';},2000);}
   function setLock(on){
