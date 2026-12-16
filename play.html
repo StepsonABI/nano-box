@@ -3798,11 +3798,18 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
  font-size:38px;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.7);line-height:1}
 #bigplay:active{transform:translate(-50%,-50%) scale(.94)}
 #seekbar #playtoggle{width:48px;font-size:18px;background:#e91e63}
+#seekbar #qbtn{width:auto;padding:0 10px;font-size:13px}
+#qmenu{display:none;position:absolute;bottom:76px;right:10px;z-index:25;background:rgba(20,20,28,.96);
+ border:1px solid #333;border-radius:14px;padding:8px;min-width:170px;box-shadow:0 4px 24px rgba(0,0,0,.7)}
+#qmenu .qh{color:#9a9aad;font-size:12px;text-align:center;padding:4px 0 8px}
+#qmenu button{display:block;width:100%;padding:11px 12px;border:none;border-radius:10px;background:transparent;
+ color:#fff;font-size:15px;cursor:pointer;text-align:right;font-family:inherit}
+#qmenu button.on{background:#e91e63;font-weight:bold}
 #loading{display:none;position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);z-index:14;
  color:#fff;font-size:16px;background:rgba(0,0,0,.55);padding:10px 16px;border-radius:99px}
 #retry{display:none;background:#e91e63;font-weight:bold}
 #seekbar,#exitfs{transition:opacity .35s ease}
-body.hideui #seekbar,body.hideui #exitfs{opacity:0;pointer-events:none!important}
+body.hideui #seekbar,body.hideui #exitfs,body.hideui #qmenu{opacity:0;pointer-events:none!important}
 body.hideui{cursor:none}
 #err{display:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-size:16px;text-align:center;background:rgba(0,0,0,.65);padding:14px 18px;border-radius:14px;line-height:1.9;width:min(88%,420px)}
 </style>
@@ -3818,12 +3825,14 @@ body.hideui{cursor:none}
 <div id="loading">⏳ در حال بارگذاری…</div>
 <div id="err">❌ فیلم پخش نشد.<br>VPN رو چک کن و دوباره تلاش کن.</div>
 <button id="exitfs">⛶ خروج از تمام‌صفحه</button>
+<div id="qmenu"></div>
 <div id="seekbar" style="display:none">
 <button id="playtoggle">▶️</button>
 <button id="back10">⏪ 10</button>
 <input id="prog" type="range" min="0" max="1000" value="0">
 <button id="fwd10">10 ⏩</button>
 <div id="time">0:00 / 0:00</div>
+<button id="qbtn">⚙️ کیفیت</button>
 </div>
 </div>
 </div>
@@ -3905,21 +3914,68 @@ function nextSource(){
   }
   showRetry();
 }
+var qpref='auto';try{qpref=localStorage.getItem('playQuality')||'auto';}catch(e){}
+var resumePos=0;try{resumePos=parseFloat(sessionStorage.getItem('playPos')||'0')||0;
+  sessionStorage.removeItem('playPos');}catch(e){}
+var hlsObj=null,hlsLevels=[];
+function qLabel(){return qpref==='auto'?'خودکار':(qpref==='mp4'?'MP4':qpref+'p');}
+function buildQMenu(){
+  var m=document.getElementById('qmenu');var html='<div class="qh">🎚 کیفیت فیلم</div>';
+  var opts=[];
+  if(hls){opts.push(['auto','خودکار (پیشنهادی)']);
+    hlsLevels.slice().sort(function(a,b){return b.height-a.height;}).forEach(function(l){
+      if(l.height)opts.push([String(l.height),l.height+'p']);});}
+  if(mp4)opts.push(['mp4',hls?'MP4 (منبع دوم)':'MP4']);
+  if(!opts.length)opts.push(['auto','خودکار']);
+  m.innerHTML=html+opts.map(function(o){
+    return '<button data-q="'+o[0]+'" class="'+(qpref===o[0]?'on':'')+'">'+
+      (qpref===o[0]?'✓ ':'')+o[1]+'</button>';}).join('');
+  Array.prototype.forEach.call(m.querySelectorAll('button'),function(b){
+    b.onclick=function(e){e.stopPropagation();setQuality(b.getAttribute('data-q'));};});
+  document.getElementById('qbtn').textContent='⚙️ '+qLabel();
+}
+function setQuality(q){
+  qpref=q;try{localStorage.setItem('playQuality',q);}catch(e){}
+  document.getElementById('qmenu').style.display='none';
+  // Height choice applies live via hls.js; source switch reloads and
+  // resumes at the same position.
+  if(hlsObj&&hls&&q!=='mp4'&&currentKind==='hls'){
+    if(q==='auto'){hlsObj.autoLevelCapping=-1;hlsObj.nextLevel=-1;}
+    else{var best=-1,bh=0;hlsLevels.forEach(function(l,i){
+      if(l.height&&l.height<=+q&&l.height>=bh){bh=l.height;best=i;}});
+      if(best>=0){hlsObj.autoLevelCapping=best;hlsObj.nextLevel=best;}}
+    buildQMenu();showControls();return;
+  }
+  try{sessionStorage.setItem('playPos',String(vid.currentTime||0));}catch(e){}
+  location.reload();
+}
 if(hls||mp4){
   vid.style.display='block';
   document.getElementById('seekbar').style.display='flex';
   if(thumb)vid.poster=thumb;
-  if(site==='xhamster'&&mp4){currentKind='mp4';vid.src=mp4;}
+  buildQMenu();
+  document.getElementById('qbtn').onclick=function(e){e.stopPropagation();
+    var m=document.getElementById('qmenu');
+    m.style.display=(m.style.display==='block'?'none':'block');
+    if(m.style.display==='block')keepControls();else showControls();};
+  var wantMp4=mp4&&(!hls||qpref==='mp4'||(site==='xhamster'&&qpref==='auto'));
+  if(wantMp4){currentKind='mp4';vid.src=mp4;}
   else if(hls&&vid.canPlayType('application/vnd.apple.mpegurl')){currentKind='hls';vid.src=hls;}
   else if(hls&&window.Hls&&Hls.isSupported()){
-    currentKind='hls';var h=new Hls({maxBufferLength:30,capLevelToPlayerSize:true,startLevel:-1});
+    currentKind='hls';var h=new Hls({maxBufferLength:30,capLevelToPlayerSize:qpref==='auto',startLevel:-1});hlsObj=h;
     h.loadSource(hls);h.attachMedia(vid);
     h.on(Hls.Events.MANIFEST_PARSED,function(ev,data){
       // Cap auto quality at 720p: higher levels stall on mobile data and
       // some masters list AV1 first; h264 <=720p plays everywhere.
-      try{var cap=-1;(data.levels||[]).forEach(function(l,i){
-        if(!l.height||l.height<=720)cap=i;});
-        if(cap>=0)h.autoLevelCapping=cap;}catch(e){}
+      hlsLevels=(data.levels||[]).map(function(l,i){return{height:l.height||0,idx:i};});
+      buildQMenu();
+      try{if(qpref!=='auto'&&qpref!=='mp4'){
+          var best=-1,bh=0;hlsLevels.forEach(function(l){
+            if(l.height&&l.height<=+qpref&&l.height>=bh){bh=l.height;best=l.idx;}});
+          if(best>=0){h.autoLevelCapping=best;h.currentLevel=best;}
+        }else{var cap=-1;(data.levels||[]).forEach(function(l,i){
+          if(!l.height||l.height<=720)cap=i;});
+          if(cap>=0)h.autoLevelCapping=cap;}}catch(e){}
       tryPlay();});
     var netRetry=0,medRetry=0;
     h.on(Hls.Events.ERROR,function(ev,d){if(!d||!d.fatal)return;
@@ -3949,7 +4005,7 @@ if(hls||mp4){
     // Black screen guard: playing but no frames after 12s -> next source.
     if(!vid.paused&&vid.currentTime<0.1&&vid.readyState<3)nextSource();
   },12000);
-  vid.addEventListener('loadedmetadata',function(){syncPlayUI();tryPlay();});
+  vid.addEventListener('loadedmetadata',function(){if(resumePos>1&&vid.duration&&resumePos<vid.duration-2){try{vid.currentTime=resumePos;}catch(e){}}syncPlayUI();tryPlay();});
   syncPlayUI();tryPlay();
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
   function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}}
