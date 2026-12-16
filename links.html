@@ -70,19 +70,27 @@ function render(list){
   count.textContent=list.length+' اسم';
   empty.style.display=list.length?'none':'block';
 }
+function openBotFilms(url){
+  try{var t=window.Telegram&&window.Telegram.WebApp;
+    if(t&&t.openTelegramLink){
+      t.openTelegramLink(url);
+      // Give Telegram a moment to process the deep link, then close the
+      // mini app so the bot chat (with the film site picker) is in front.
+      setTimeout(function(){try{t.close();}catch(e){}},250);
+      return true;
+    }}catch(e){}
+  return false;
+}
 function goFilms(name){
   var url='https://t.me/porn_tel_robot?start=play_'+slug(name);
-  try{var t=window.Telegram&&window.Telegram.WebApp;
-    if(t&&t.openTelegramLink){t.openTelegramLink(url);return;}}catch(e){}
-  location.href=url;
+  if(!openBotFilms(url))location.href=url;
 }
 function openSheet(name){
   document.getElementById('sheetName').textContent='⭐ '+name;
   var q=encodeURIComponent(name.toLowerCase()).replace(/%20/g,'+'),d=slug(name);
   var pb=document.getElementById('playbtn');
   pb.href='https://t.me/porn_tel_robot?start=play_'+d;
-  pb.onclick=function(ev){try{var t=window.Telegram&&window.Telegram.WebApp;
-    if(t&&t.openTelegramLink){ev.preventDefault();t.openTelegramLink(pb.href);}}catch(e){}};
+  pb.onclick=function(ev){if(openBotFilms(pb.href))ev.preventDefault();};
   var box=document.getElementById('sites');box.innerHTML='';
   SITES.forEach(function(s){
     var a=document.createElement('a');
