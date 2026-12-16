@@ -3762,6 +3762,19 @@ body.tgfs,body.fs{height:100dvh;overflow:hidden;background:#000}
 body.tgfs #wrap,body.fs #wrap{height:100dvh;padding:0;align-items:stretch;background:#000}
 body.tgfs #frame,body.fs #frame{width:100vw;height:100dvh;aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
 body.tgfs #bar,body.fs #bar,#wrap:fullscreen+#bar{display:none}
+/* CSS rotation fallback: Telegram Android often refuses orientation lock,
+   so in fullscreen+portrait rotate the whole player 90deg. The box is
+   viewport-height wide and viewport-width tall; rotate(90deg)
+   translateY(-100%) with origin 0 0 maps it exactly onto the viewport.
+   Controls live inside #frame, so they rotate (and stay tappable) too.
+   Removed automatically if the device really rotates to landscape. */
+body.rot{overflow:hidden}
+body.rot #wrap{position:fixed;top:0;left:0;z-index:50;
+ width:100vh;height:100vw;width:100dvh;height:100dvw;
+ transform-origin:0 0;transform:rotate(90deg) translateY(-100%);
+ padding:0;align-items:stretch;background:#000}
+body.rot #frame{width:100%;height:100%;aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
+body.rot #bar{display:none}
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
  padding:10px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
  background:linear-gradient(transparent,rgba(0,0,0,.85))}
@@ -3826,8 +3839,21 @@ var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.
   try{tg.setHeaderColor('#000000');}catch(e){}
   try{tg.setBackgroundColor('#000000');}catch(e){}
   try{tg.setBottomBarColor('#000000');}catch(e){}}}catch(e){}
+function updateRotation(){
+  // Rotate via CSS only while fullscreen AND still portrait. If the
+  // orientation lock ever works (real landscape), this turns itself off.
+  try{var fs=document.body.classList.contains('fs')||
+      document.body.classList.contains('tgfs')||!!document.fullscreenElement;
+    var portrait=window.innerHeight>window.innerWidth;
+    document.body.classList.toggle('rot',!!(fs&&portrait));}catch(e){}
+}
 function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));
-  if(tg&&tg.isFullscreen&&typeof lockLandscapeSoon==='function')lockLandscapeSoon();}catch(e){}}
+  if(tg&&tg.isFullscreen&&typeof lockLandscapeSoon==='function')lockLandscapeSoon();
+  updateRotation();}catch(e){}}
+window.addEventListener('resize',updateRotation);
+window.addEventListener('orientationchange',function(){
+  updateRotation();setTimeout(updateRotation,300);});
+setInterval(updateRotation,500);
 try{if(tg&&tg.onEvent){tg.onEvent('fullscreenChanged',syncFs);tg.onEvent('viewportChanged',syncFs);
   tg.onEvent('fullscreenFailed',function(){browserFs();});}}catch(e){}
 syncFs();
@@ -3985,7 +4011,7 @@ window.addEventListener('orientationchange',function(){
   if(document.body.classList.contains('fs'))lockLandscapeSoon();});
 function browserFs(){
   var wrap=document.getElementById('wrap');
-  document.body.classList.add('fs');
+  document.body.classList.add('fs');updateRotation();
   try{
     var pr=null;
     if(wrap.requestFullscreen){pr=wrap.requestFullscreen({navigationUI:'hide'});}
@@ -3999,7 +4025,7 @@ function browserFs(){
   lockLandscapeSoon();
 }
 function goFullscreen(){
-  document.body.classList.add('fs');
+  document.body.classList.add('fs');updateRotation();
   lockLandscape(); // try before fullscreen too (some WebViews allow it)
   var tgFs=false;
   try{
@@ -4020,7 +4046,7 @@ document.getElementById('frame').addEventListener('pointermove',function(e){
   if(e.pointerType==='mouse'&&(hls||mp4))showControls();},{passive:true});
 document.getElementById('fs').onclick=function(){goFullscreen();showControls();};
 function exitFullscreenAll(){
-  document.body.classList.remove('fs');
+  document.body.classList.remove('fs');document.body.classList.remove('rot');
   try{if(document.fullscreenElement){document.exitFullscreen();}}catch(e){}
   try{if(document.webkitFullscreenElement){document.webkitExitFullscreen();}}catch(e){}
   try{if(tg&&tg.unlockOrientation)tg.unlockOrientation();}catch(e){}
@@ -4031,7 +4057,8 @@ function exitFullscreenAll(){
 document.getElementById('exitfs').onclick=function(e){e.stopPropagation();exitFullscreenAll();keepControls();};
 document.addEventListener('fullscreenchange',function(){
   if(document.fullscreenElement)lockLandscapeSoon();
-  else document.body.classList.remove('fs');});
+  else document.body.classList.remove('fs');
+  updateRotation();});
 document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{if(tg){tg.close();return;}}catch(e){}
