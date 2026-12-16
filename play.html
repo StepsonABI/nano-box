@@ -9,9 +9,16 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
-#wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000}
-#wrap:fullscreen{aspect-ratio:auto;height:100%;width:100%}
-#wrap video,#wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#wrap{position:relative;width:100%;background:#000;display:flex;align-items:center;justify-content:center}
+#frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin:0 auto}
+#frame video,#frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}
+/* Fullscreen (Telegram or browser): keep a clear strip at top for Telegram's
+   Close header and letterbox the video (16/9, contain) instead of zoom/crop. */
+#wrap:fullscreen{height:100%;width:100%;padding-top:max(56px,env(safe-area-inset-top))}
+#wrap:fullscreen #frame{width:min(100%,calc((100dvh - 56px)*16/9));max-height:calc(100dvh - 56px)}
+body.tgfs #wrap{height:100dvh;padding-top:max(56px,env(safe-area-inset-top))}
+body.tgfs #frame{width:min(100%,calc((100dvh - 56px)*16/9));max-height:calc(100dvh - 56px)}
+body.tgfs #bar{display:none}
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
  padding:10px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
  background:linear-gradient(transparent,rgba(0,0,0,.85))}
@@ -38,6 +45,7 @@ body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-heigh
 </head>
 <body>
 <div id="wrap">
+<div id="frame">
 <video id="vid" controls playsinline preload="metadata" style="display:none"></video>
 <iframe id="player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" style="display:none"></iframe>
 <div id="seekbar" style="display:none">
@@ -50,6 +58,7 @@ body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-heigh
 <button id="lockbtn">🔓 کنترل پلیر</button>
 <div id="toast"></div>
 </div>
+</div>
 <div id="bar">
 <div id="title"></div>
 <button id="fs">⛶ تمام‌صفحه</button>
@@ -58,6 +67,9 @@ body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-heigh
 </div>
 <script>
 var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}}catch(e){}
+function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));}catch(e){}}
+try{if(tg&&tg.onEvent){tg.onEvent('fullscreenChanged',syncFs);tg.onEvent('viewportChanged',syncFs);}}catch(e){}
+syncFs();
 var p=new URLSearchParams(location.search);
 var site=(p.get('site')||'xvideos').toLowerCase();
 var id=(p.get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
@@ -113,7 +125,7 @@ if(hls||mp4){
   var shield=document.getElementById('shield'),lockbtn=document.getElementById('lockbtn'),
       toast=document.getElementById('toast'),lockTimer=null,countTimer=null,toastTimer=null;
   lockbtn.classList.add('show');
-  document.getElementById('hint').textContent='🛡️ قفل ضدتبلیغ روی فیلم فعاله تا با زدن روی صفحه گوگل/تبلیغ باز نشه. برای پخش و جلو بردن دکمه «🔓 کنترل پلیر» رو بزن؛ ۱۵ ثانیه باز میشه و خودش قفل میشه. دکمه Close بالای صفحه مال خود تلگرامه و حذف نمیشه.';
+  document.getElementById('hint').textContent='🛡️ قفل ضدتبلیغ روی فیلم فعاله تا با زدن روی صفحه گوگل/تبلیغ باز نشه. برای پخش و جلو بردن دکمه «🔓 کنترل پلیر» رو بزن؛ ۱۵ ثانیه باز میشه و خودش قفل میشه. دکمه Close بالای صفحه مال خود تلگرامه و جابه‌جا نمیشه، ولی فیلم پایین‌تر از اون پخش میشه تا روش نیفته.';
   function showToast(t){toast.textContent=t;toast.style.display='block';
     clearTimeout(toastTimer);toastTimer=setTimeout(function(){toast.style.display='none';},2000);}
   function setLock(on){
