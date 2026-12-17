@@ -3869,7 +3869,8 @@ body.hideui #seekbar,body.hideui #exitfs,body.hideui #qmenu{opacity:0;pointer-ev
    controls are shown it is inert, so the exit button itself stays
    tappable and the embed player's controls are not blocked. */
 #tapzone{display:none;position:fixed;top:40px;right:0;width:88px;height:104px;
- z-index:60;background:transparent;border:none;padding:0;cursor:pointer;
+ z-index:60;background:transparent!important;border:none;padding:0;cursor:pointer;
+ appearance:none;-webkit-appearance:none;outline:none;color:transparent;
  -webkit-tap-highlight-color:transparent}
 body.embedmode.fs #tapzone,body.embedmode.tgfs #tapzone{display:block;pointer-events:none}
 body.hideui.embedmode.fs #tapzone,body.hideui.embedmode.tgfs #tapzone{pointer-events:auto}
@@ -3883,8 +3884,12 @@ body.hideui{cursor:none}
    maps to screen left edge) stay uncovered, so the site's own
    play/pause and seek remain usable. Inactive outside embedrot, so
    normal embedded tap-to-play still works. */
+/* v25: a <button> here rendered with the WebView's native grey button
+   face on the user's phone (blank mauve page covering the video), so
+   this is a plain div with appearance stripped and forced transparent. */
 #tapshield{display:none;position:absolute;left:0;right:0;top:72px;bottom:88px;
- z-index:18;background:transparent;border:none;padding:0;cursor:pointer;
+ z-index:18;background:transparent!important;border:none;padding:0;cursor:pointer;
+ appearance:none;-webkit-appearance:none;outline:none;color:transparent;
  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body.embedrot #tapshield{display:block}
 #err{display:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-size:16px;text-align:center;background:rgba(0,0,0,.65);padding:14px 18px;border-radius:14px;line-height:1.9;width:min(88%,420px)}
@@ -3900,7 +3905,7 @@ body.embedrot #tapshield{display:block}
 <button id="bigplay">▶️</button>
 <div id="loading">⏳ در حال بارگذاری…</div>
 <div id="err">❌ فیلم پخش نشد.<br>VPN رو چک کن و دوباره تلاش کن.</div>
-<button id="tapshield" aria-label="نمایش دکمه خروج از تمام‌صفحه"></button>
+<div id="tapshield" role="button" aria-label="نمایش دکمه خروج از تمام‌صفحه"></div>
 <button id="exitfs">⛶ خروج از تمام‌صفحه</button>
 <div id="qmenu"></div>
 <div id="seekbar" style="display:none">
@@ -3913,7 +3918,7 @@ body.embedrot #tapshield{display:block}
 </div>
 </div>
 </div>
-<button id="tapzone" aria-label="نمایش دکمه خروج از تمام‌صفحه"></button>
+<div id="tapzone" role="button" aria-label="نمایش دکمه خروج از تمام‌صفحه"></div>
 <div id="bar">
 <div id="title"></div>
 <button id="fs">⛶ تمام‌صفحه</button>
