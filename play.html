@@ -4020,7 +4020,7 @@ var EMBED={
     tnaflix:'https://player.tnaflix.com/video/'+id,
     porntrex:'https://www.porntrex.com/embed/'+id
   };
-var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1};
+var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1,eporner:1};
 function showRetry(){
   keepControls();
   // Only our native player for stream sites: no site-player/iframe fallback.
@@ -4043,6 +4043,16 @@ function nextSource(){
   showRetry();
 }
 var qpref='auto';try{qpref=localStorage.getItem('playQuality')||'auto';}catch(e){}
+// Eporner signed MP4 quality variants (qs=1080:url,720:url,...).
+var mp4qs={};(p.get('qs')||'').split(',').forEach(function(part){
+  var i=part.indexOf(':');if(i>0)mp4qs[part.slice(0,i)]=part.slice(i+1);});
+var mp4qHeights=Object.keys(mp4qs).map(Number).sort(function(a,b){return b-a;});
+if(mp4qHeights.length){
+  var want=(qpref!=='auto'&&qpref!=='mp4')?+qpref:720;
+  var pick=mp4qHeights.filter(function(h){return h<=want;})[0]||
+           mp4qHeights[mp4qHeights.length-1];
+  if(mp4qs[pick])mp4=mp4qs[pick];
+}
 var resumePos=0;try{resumePos=parseFloat(sessionStorage.getItem('playPos')||'0')||0;
   sessionStorage.removeItem('playPos');}catch(e){}
 var hlsObj=null,hlsLevels=[];
@@ -4053,7 +4063,9 @@ function buildQMenu(){
   if(hls){opts.push(['auto','خودکار (پیشنهادی)']);
     hlsLevels.slice().sort(function(a,b){return b.height-a.height;}).forEach(function(l){
       if(l.height)opts.push([String(l.height),l.height+'p']);});}
-  if(mp4)opts.push(['mp4',hls?'MP4 (منبع دوم)':'MP4']);
+  if(mp4qHeights.length){opts.push(['auto','خودکار (720p)']);
+    mp4qHeights.forEach(function(h){opts.push([String(h),h+'p']);});}
+  else if(mp4)opts.push(['mp4',hls?'MP4 (منبع دوم)':'MP4']);
   if(!opts.length)opts.push(['auto','خودکار']);
   m.innerHTML=html+opts.map(function(o){
     return '<button data-q="'+o[0]+'" class="'+(qpref===o[0]?'on':'')+'">'+
@@ -4078,6 +4090,9 @@ function setQuality(q){
   location.reload();
 }
 if(hls||mp4){
+  // Eporner signed MP4: github.io Referer gets a short teaser file,
+  // no Referer gets the full film (verified 2026-12-17).
+  if(site==='eporner')vid.setAttribute('referrerpolicy','no-referrer');
   vid.style.display='block';
   document.getElementById('seekbar').style.display='flex';
   if(thumb)vid.poster=thumb;
