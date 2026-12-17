@@ -3874,6 +3874,19 @@ body.hideui #seekbar,body.hideui #exitfs,body.hideui #qmenu{opacity:0;pointer-ev
 body.embedmode.fs #tapzone,body.embedmode.tgfs #tapzone{display:block;pointer-events:none}
 body.hideui.embedmode.fs #tapzone,body.hideui.embedmode.tgfs #tapzone{pointer-events:auto}
 body.hideui{cursor:none}
+/* Tap shield (embed rotated fullscreen only, v24): the user does not
+   want tapping the Pornhub screen to pause the film. This transparent
+   layer sits inside the rotated frame over the central video area and
+   swallows taps (showing the exit button instead, like xHamster
+   controls). Frame-local top strip (site title; maps to screen right
+   edge under rotate(90deg)) and bottom strip (site seek/control bar;
+   maps to screen left edge) stay uncovered, so the site's own
+   play/pause and seek remain usable. Inactive outside embedrot, so
+   normal embedded tap-to-play still works. */
+#tapshield{display:none;position:absolute;left:0;right:0;top:72px;bottom:88px;
+ z-index:18;background:transparent;border:none;padding:0;cursor:pointer;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body.embedrot #tapshield{display:block}
 #err{display:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-size:16px;text-align:center;background:rgba(0,0,0,.65);padding:14px 18px;border-radius:14px;line-height:1.9;width:min(88%,420px)}
 </style>
 </head>
@@ -3887,6 +3900,7 @@ body.hideui{cursor:none}
 <button id="bigplay">▶️</button>
 <div id="loading">⏳ در حال بارگذاری…</div>
 <div id="err">❌ فیلم پخش نشد.<br>VPN رو چک کن و دوباره تلاش کن.</div>
+<button id="tapshield" aria-label="نمایش دکمه خروج از تمام‌صفحه"></button>
 <button id="exitfs">⛶ خروج از تمام‌صفحه</button>
 <div id="qmenu"></div>
 <div id="seekbar" style="display:none">
@@ -4244,6 +4258,15 @@ document.getElementById('fs').onclick=function(){goFullscreen();showControls();}
 // player: reveal it again (showControls re-arms the ~3s hide timer).
 document.getElementById('tapzone').onclick=function(e){
   e.stopPropagation();showControls();};
+// Tap shield over the embed video centre (embedrot only, see CSS):
+// swallow the tap so the site player does not pause, and reveal the
+// exit button / reset its auto-hide timer instead. pointerdown is
+// enough; click is also swallowed so double-taps do nothing.
+var tapshield=document.getElementById('tapshield');
+tapshield.addEventListener('pointerdown',function(e){
+  e.preventDefault();e.stopPropagation();showControls();});
+tapshield.addEventListener('click',function(e){
+  e.preventDefault();e.stopPropagation();});
 function exitFullscreenAll(){
   embedFsWanted=false;keepControls();
   document.body.classList.remove('fs');document.body.classList.remove('rot');
