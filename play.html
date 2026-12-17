@@ -3791,21 +3791,40 @@ body.rot #wrap{position:fixed;top:0;left:0;z-index:50;
 body.rot #wrap #frame{width:100%;height:100%;margin:0;
  aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
 body.rot #bar{display:none}
-/* Iframe-embed sites (Pornhub/RedTube/YouPorn/Eporner/PornTrex) must NOT
-   be CSS-rotated: their players size the video from the device
-   orientation/screen, not the iframe box, so under rotate(90deg) the
-   video stayed portrait-sized in a corner with the rest black (user
-   screenshots 2026-12-17, v19+v20). Direct HLS/MP4 for Pornhub is not
-   browser-playable either: phncdn segments/MP4 require a pornhub.com
-   Referer (404/474 with a github.io referer, verified 2026-12-17), and
-   a page cannot spoof Referer. So embed fullscreen is a clean 16/9 box
-   centred on black in portrait; if the orientation lock or a physical
-   phone rotation makes the viewport landscape, it fills the screen. */
+/* Iframe-embed sites (Pornhub/RedTube/YouPorn/Eporner/PornTrex):
+   direct HLS/MP4 for Pornhub is not browser-playable (segments require
+   a pornhub.com Referer, 404 with none/github.io, re-verified
+   2026-12-17; a page cannot spoof Referer), and rotating a responsive
+   iframe failed (v19/v20 narrow strip) because the embed player sized
+   itself from the portrait device viewport. v21 (no rotation, small
+   centred 16/9 strip) was rejected by the user: he wants it rotated
+   and big like xHamster. So v22 rotates a FIXED 1280x720 landscape
+   frame: the player inside sees a landscape 1280x720 box and fills
+   it, and JS scales the rotated frame (--escale) so its bounding box
+   (720*s wide, 1280*s tall) fits the portrait screen maximally. */
 body.embedmode.fs #wrap,body.embedmode.tgfs #wrap{align-items:center;justify-content:center}
 body.embedmode.fs #frame,body.embedmode.tgfs #frame{width:100vw;height:56.25vw;
  max-height:100dvh;aspect-ratio:auto;flex:none;margin:auto}
 @media (orientation:landscape){
  body.embedmode.fs #frame,body.embedmode.tgfs #frame{width:100vw;height:100dvh;max-height:none}}
+body.embedrot{overflow:hidden;background:#000}
+body.embedrot #bar{display:none}
+body.embedrot #wrap{position:fixed;inset:0;z-index:50;background:#000;display:block}
+/* 2 IDs + class beats the embedmode rules above. left/top 50% +
+   translate(-50%,-50%) centres it, then rotate+scale: bounding box is
+   720*--escale wide and 1280*--escale tall, centred on screen. */
+body.embedrot #wrap #frame{position:fixed;left:50%;top:50%;
+ width:1280px;height:720px;aspect-ratio:auto;max-width:none;max-height:none;
+ margin:0;flex:none;transform-origin:center center;
+ transform:translate(-50%,-50%) rotate(90deg) scale(var(--escale,1))}
+/* Exit button lives inside the rotated frame, so counter-rotate and
+   counter-scale it to stay readable/tappable at real size. Local
+   top-left area maps to the screen top-right, below Telegram's header
+   and clear of the embed player's own bottom controls. Taps inside
+   the iframe never reach this page, so it stays visible (no auto-hide
+   for embed sites). */
+body.embedrot #exitfs{display:block;top:170px;left:24px;right:auto;
+ transform:rotate(-90deg) scale(var(--escale-inv,1));transform-origin:center center}
 #frame:fullscreen{width:100%;height:100%;background:#000}
 #frame:fullscreen iframe{width:100%;height:100%}
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
@@ -3881,21 +3900,37 @@ var tg=null;try{tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.
   try{tg.setHeaderColor('#000000');}catch(e){}
   try{tg.setBackgroundColor('#000000');}catch(e){}
   try{tg.setBottomBarColor('#000000');}catch(e){}}}catch(e){}
+var embedFsWanted=false;
+function viewSize(){
+  var vv=window.visualViewport;
+  return {w:(vv&&vv.width)||window.innerWidth,
+          h:(vv&&vv.height)||window.innerHeight};
+}
 function updateRotation(){
   // Rotate via CSS only while fullscreen AND still portrait. If the
   // orientation lock ever works (real landscape), this turns itself off.
   try{var fs=document.body.classList.contains('fs')||
       document.body.classList.contains('tgfs')||!!document.fullscreenElement;
-    var portrait=window.innerHeight>window.innerWidth;
+    var vs=viewSize(),portrait=vs.h>vs.w;
     // Exact visible size for the rotated wrap (see body.rot CSS): do not
     // trust dvw/dvh inside Telegram fullscreen.
-    document.documentElement.style.setProperty('--pvw',window.innerWidth+'px');
-    document.documentElement.style.setProperty('--pvh',window.innerHeight+'px');
-    // CSS rotation only for our native player (video element reflows to
-    // the rotated box). Iframe embeds mis-size under rotation (see
-    // body.embedmode CSS), so they never get .rot.
+    document.documentElement.style.setProperty('--pvw',vs.w+'px');
+    document.documentElement.style.setProperty('--pvh',vs.h+'px');
     var native=(typeof hls!=='undefined'&&!!(hls||mp4));
-    document.body.classList.toggle('rot',!!(fs&&portrait&&native));}catch(e){}
+    document.body.classList.toggle('rot',!!(fs&&portrait&&native));
+    // Embed sites: fixed 1280x720 frame rotated+scaled (see embedrot
+    // CSS). embedFsWanted keeps it applied even if neither browser nor
+    // Telegram fullscreen actually engages, so the tap always works;
+    // it clears only via the exit button / close. Real landscape
+    // removes it and the responsive embedmode rules fill the screen.
+    var embed=(typeof embedMode!=='undefined'&&embedMode);
+    var erot=!!(embed&&(fs||embedFsWanted)&&portrait);
+    if(erot){
+      var sc=Math.min(vs.w/720,vs.h/1280);
+      document.documentElement.style.setProperty('--escale',String(sc));
+      document.documentElement.style.setProperty('--escale-inv',String(1/sc));
+    }
+    document.body.classList.toggle('embedrot',erot);}catch(e){}
 }
 function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));
   if(tg&&tg.isFullscreen&&typeof lockLandscapeSoon==='function')lockLandscapeSoon();
@@ -4079,9 +4114,10 @@ if(hls||mp4){
 }else{
   embedMode=true;document.body.classList.add('embedmode');
   var fr=document.getElementById('player');fr.style.display='block';
+  fr.width=1280;fr.height=720; // fixed landscape box for embedrot mode
   if(id&&EMBED[site])fr.src=EMBED[site];
   else document.getElementById('hint').textContent='❌ لینک فیلم معتبر نیست.';
-  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن. برای تمام‌صفحه افقی، گوشی رو بچرخون.';
+  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن. دکمه تمام‌صفحه فیلم رو افقی و بزرگ می‌کنه.';
 }
 function isLandscape(){
   try{if(screen.orientation&&screen.orientation.type)
@@ -4135,20 +4171,27 @@ function tgFsFallback(){
 function goFullscreen(){
   document.body.classList.add('fs');updateRotation();
   if(embedMode){
-    // Embed sites: browser-fullscreen the frame itself and try a real
-    // landscape lock (the embed player relayouts correctly in a real
-    // landscape viewport; it breaks under CSS rotation). If the webview
-    // refuses element fullscreen, fall back to Telegram fullscreen,
-    // where the embedmode CSS centres a clean 16/9 box.
-    var frame=document.getElementById('frame');
+    // Embed sites: rotated fixed-size frame (embedrot) fills the
+    // portrait screen like the native player. Fullscreen the ROOT,
+    // not #frame/#wrap: the UA :fullscreen stylesheet forces
+    // transform:none !important on the fullscreen element itself,
+    // which would cancel the rotation. Try a real landscape lock too;
+    // if it works, updateRotation drops embedrot and the responsive
+    // layout fills the landscape screen. embedFsWanted keeps the
+    // rotated layout even if both fullscreen routes refuse.
+    embedFsWanted=true;updateRotation();
+    lockLandscape();
+    var root=document.documentElement;
     try{
-      var pr=frame.requestFullscreen?frame.requestFullscreen({navigationUI:'hide'}):null;
-      if(pr&&pr.then)pr.then(lockLandscapeSoon).catch(function(){tgFsFallback();});
-      else if(!frame.requestFullscreen)tgFsFallback();
+      var pr=root.requestFullscreen?root.requestFullscreen({navigationUI:'hide'}):null;
+      if(pr&&pr.then)pr.then(function(){lockLandscapeSoon();updateRotation();})
+        .catch(function(){tgFsFallback();updateRotation();});
+      else if(!root.requestFullscreen)tgFsFallback();
     }catch(e){tgFsFallback();}
     lockLandscapeSoon();
     setTimeout(function(){try{
       if(!document.fullscreenElement&&!(tg&&tg.isFullscreen))tgFsFallback();
+      updateRotation();
     }catch(e){}},800);
     return;
   }
@@ -4172,7 +4215,9 @@ document.getElementById('frame').addEventListener('pointermove',function(e){
   if(e.pointerType==='mouse'&&(hls||mp4))showControls();},{passive:true});
 document.getElementById('fs').onclick=function(){goFullscreen();showControls();};
 function exitFullscreenAll(){
+  embedFsWanted=false;
   document.body.classList.remove('fs');document.body.classList.remove('rot');
+  document.body.classList.remove('embedrot');
   try{if(document.fullscreenElement){document.exitFullscreen();}}catch(e){}
   try{if(document.webkitFullscreenElement){document.webkitExitFullscreen();}}catch(e){}
   try{if(tg&&tg.unlockOrientation)tg.unlockOrientation();}catch(e){}
@@ -4183,7 +4228,7 @@ function exitFullscreenAll(){
 document.getElementById('exitfs').onclick=function(e){e.stopPropagation();exitFullscreenAll();keepControls();};
 document.addEventListener('fullscreenchange',function(){
   if(document.fullscreenElement)lockLandscapeSoon();
-  else document.body.classList.remove('fs');
+  else if(!embedFsWanted)document.body.classList.remove('fs');
   updateRotation();});
 document.getElementById('close').onclick=function(){
   exitFullscreenAll();
