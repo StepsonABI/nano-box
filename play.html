@@ -3953,7 +3953,8 @@ function updateRotation(){
     // trust dvw/dvh inside Telegram fullscreen.
     document.documentElement.style.setProperty('--pvw',vs.w+'px');
     document.documentElement.style.setProperty('--pvh',vs.h+'px');
-    var native=(typeof hls!=='undefined'&&!!(hls||mp4));
+    var native=(typeof hls!=='undefined'&&!!(hls||mp4)&&
+      !(typeof embedMode!=='undefined'&&embedMode));
     document.body.classList.toggle('rot',!!(fs&&portrait&&native));
     // Embed sites: fixed 1280x720 frame rotated+scaled (see embedrot
     // CSS). embedFsWanted keeps it applied even if neither browser nor
@@ -4023,7 +4024,6 @@ var EMBED={
 var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1,eporner:1};
 function showRetry(){
   keepControls();
-  // Only our native player for stream sites: no site-player/iframe fallback.
   try{vid.pause();}catch(e){}
   document.getElementById('loading').style.display='none';
   document.getElementById('bigplay').style.display='none';
@@ -4032,15 +4032,83 @@ function showRetry(){
   document.getElementById('hint').textContent='اگه باز هم پخش نشد، برگرد توی ربات و فیلم رو دوباره انتخاب کن.';
 }
 document.getElementById('retry').onclick=function(){location.reload();};
+function showToast(msg){
+  var el=document.getElementById('loading');
+  el.textContent=msg;el.style.display='block';
+  setTimeout(function(){el.style.display='none';
+    el.textContent='⏳ در حال بارگذاری…';},3500);
+}
+// v28: direct stream stuck/erroring on the phone (signed MP4 is a huge
+// file; slow VPN/mobile data or a referer quirk in the WebView can leave
+// it on «در حال بارگذاری…» forever) -> switch in place to the site's
+// embed player (rotated fullscreen + tap shield + auto-hide exit, same
+// as Pornhub) instead of infinite loading. xHamster excluded: its embed
+// stays stuck on the thumbnail (ad-click gate), retry is better there.
+function startEmbedFallback(){
+  if(embedMode||!id||!EMBED[site]||site==='xhamster'){showRetry();return;}
+  embedMode=true;document.body.classList.add('embedmode');
+  document.body.classList.remove('rot');
+  try{vid.pause();vid.removeAttribute('src');vid.load();}catch(e){}
+  vid.style.display='none';
+  document.getElementById('seekbar').style.display='none';
+  document.getElementById('qmenu').style.display='none';
+  document.getElementById('bigplay').style.display='none';
+  document.getElementById('err').style.display='none';
+  document.getElementById('retry').style.display='none';
+  var fr=document.getElementById('player');
+  fr.width=1280;fr.height=720;fr.style.display='block';
+  fr.src=EMBED[site];
+  if(document.body.classList.contains('fs')||
+     document.body.classList.contains('tgfs'))embedFsWanted=true;
+  document.getElementById('hint').textContent=
+    '▶️ پخش مستقیم نشد، پلیر خود سایت اومد. روی فیلم بزن تا پخش بشه.';
+  showToast('پخش مستقیم نشد، پلیر سایت اومد ▶️');
+  updateRotation();showControls();
+}
 var currentKind='';
 var embedMode=false;
+var steppedDown=false,currentQHeight=0;
 function nextSource(){
-  // xHamster MP4 first; if it stalls/errors, reload with HLS only, then embed.
+  if(embedMode)return;
+  // Eporner: one automatic quality step-down (720 -> 480) before giving
+  // up on the direct MP4; the signed files are huge and 720p can stall
+  // on mobile data/VPN even though the URL itself is fine.
+  if(site==='eporner'&&!steppedDown&&mp4qHeights.length>1){
+    var lower=mp4qHeights.filter(function(h){return h<currentQHeight;});
+    if(lower.length&&lower[0]>=360){
+      steppedDown=true;currentQHeight=lower[0];mp4=mp4qs[lower[0]];
+      var pos=vid.currentTime||0;
+      vid.src=mp4;
+      vid.addEventListener('loadedmetadata',function once(){
+        vid.removeEventListener('loadedmetadata',once);
+        if(pos>1){try{vid.currentTime=pos;}catch(e){}}tryPlay();});
+      showToast('کیفیت کمتر شد تا سریع‌تر بیاد ⏳');
+      armWatchdog(8000);tryPlay();return;
+    }
+  }
+  // xHamster MP4 first; if it stalls/errors, reload with HLS only.
   if(currentKind==='mp4'&&hls){
     var q=new URLSearchParams(location.search);q.delete('mp4');
     location.replace(location.pathname+'?'+q.toString());return;
   }
-  showRetry();
+  startEmbedFallback();
+}
+// Load/stall watchdog: never sit on «در حال بارگذاری…» forever. If no
+// progress (currentTime not advancing and not enough data) within the
+// window, move to the next source / embed fallback. User-paused with
+// metadata loaded is not a stall.
+var watchdogTimer=null;
+function armWatchdog(ms){
+  if(watchdogTimer)clearTimeout(watchdogTimer);
+  var t0=vid.currentTime||0;
+  watchdogTimer=setTimeout(function(){
+    watchdogTimer=null;
+    if(embedMode||vid.ended)return;
+    if(vid.readyState>=3)return;
+    if((vid.currentTime||0)>t0+0.1)return;
+    if(vid.paused&&vid.readyState>=2)return;
+    nextSource();
+  },ms);
 }
 var qpref='auto';try{qpref=localStorage.getItem('playQuality')||'auto';}catch(e){}
 // Eporner signed MP4 quality variants (qs=1080:url,720:url,...).
@@ -4048,9 +4116,18 @@ var mp4qs={};(p.get('qs')||'').split(',').forEach(function(part){
   var i=part.indexOf(':');if(i>0)mp4qs[part.slice(0,i)]=part.slice(i+1);});
 var mp4qHeights=Object.keys(mp4qs).map(Number).sort(function(a,b){return b-a;});
 if(mp4qHeights.length){
-  var want=(qpref!=='auto'&&qpref!=='mp4')?+qpref:720;
+  // Default cap 720p for a fast start (1080p signed file stalls on
+  // mobile data); a stored higher preference only applies when the user
+  // just picked it in the quality menu (playQExplicit, set in
+  // setQuality before reload). Menu can still raise it any time.
+  var qExplicit=false;
+  try{qExplicit=sessionStorage.getItem('playQExplicit')==='1';
+    sessionStorage.removeItem('playQExplicit');}catch(e){}
+  var want=(qExplicit&&qpref!=='auto'&&qpref!=='mp4')?+qpref:720;
+  if(!qExplicit&&qpref!=='auto'&&qpref!=='mp4'&&+qpref>720)qpref='auto';
   var pick=mp4qHeights.filter(function(h){return h<=want;})[0]||
            mp4qHeights[mp4qHeights.length-1];
+  currentQHeight=pick;
   if(mp4qs[pick])mp4=mp4qs[pick];
 }
 var resumePos=0;try{resumePos=parseFloat(sessionStorage.getItem('playPos')||'0')||0;
@@ -4086,7 +4163,8 @@ function setQuality(q){
       if(best>=0){hlsObj.autoLevelCapping=best;hlsObj.nextLevel=best;}}
     buildQMenu();showControls();return;
   }
-  try{sessionStorage.setItem('playPos',String(vid.currentTime||0));}catch(e){}
+  try{sessionStorage.setItem('playPos',String(vid.currentTime||0));
+    sessionStorage.setItem('playQExplicit','1');}catch(e){}
   location.reload();
 }
 if(hls||mp4){
@@ -4125,7 +4203,7 @@ if(hls||mp4){
       if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;h.startLoad();return;}
       if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&medRetry<2){medRetry++;h.recoverMediaError();return;}
       h.destroy();
-      if(mp4&&vid.src.indexOf(mp4)<0){currentKind='mp4';vid.src=mp4;tryPlay();}else{showRetry();}});
+      if(mp4&&vid.src.indexOf(mp4)<0){currentKind='mp4';vid.src=mp4;armWatchdog(8000);tryPlay();}else{nextSource();}});
   }else if(mp4){currentKind='mp4';vid.src=mp4;}
   else if(hls){currentKind='hls';vid.src=hls;}
   var bigplay=document.getElementById('bigplay'),playtoggle=document.getElementById('playtoggle');
@@ -4140,14 +4218,14 @@ if(hls||mp4){
   playtoggle.onclick=function(e){e.stopPropagation();togglePlay();};
   var loading=document.getElementById('loading');
   ['play','pause','ended'].forEach(function(ev){vid.addEventListener(ev,syncPlayUI);});
-  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();syncPlayUI();});
+  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();syncPlayUI();armWatchdog(12000);});
   ['canplay','playing'].forEach(function(ev){vid.addEventListener(ev,function(){
+    if(watchdogTimer){clearTimeout(watchdogTimer);watchdogTimer=null;}
     loading.style.display='none';syncPlayUI();});});
   loading.style.display='block';
-  setTimeout(function(){
-    // Black screen guard: playing but no frames after 12s -> next source.
-    if(!vid.paused&&vid.currentTime<0.1&&vid.readyState<3)nextSource();
-  },12000);
+  // Initial load watchdog (v28): no canplay/progress in 8s -> quality
+  // step-down (Eporner) or embed fallback, never infinite loading.
+  armWatchdog(8000);
   vid.addEventListener('loadedmetadata',function(){if(resumePos>1&&vid.duration&&resumePos<vid.duration-2){try{vid.currentTime=resumePos;}catch(e){}}syncPlayUI();tryPlay();});
   syncPlayUI();tryPlay();
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
@@ -4162,7 +4240,7 @@ if(hls||mp4){
     if(vid.duration)time.textContent=fmt(prog.value/1000*vid.duration)+' / '+fmt(vid.duration);});
   prog.addEventListener('change',function(){scrubbing=false;
     if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;showControls();});
-  vid.addEventListener('error',function(){if(vid.currentTime<1)nextSource();},true);
+  vid.addEventListener('error',function(){if(vid.currentTime<1||site==='eporner')nextSource();},true);
   var lastTap=0,lastX=0,tapTimer=null;
   vid.addEventListener('click',function(e){
     if(document.body.classList.contains('hideui')){showControls();lastTap=0;return;}
