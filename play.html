@@ -3773,7 +3773,13 @@ body.rot #wrap{position:fixed;top:0;left:0;z-index:50;
  width:100vh;height:100vw;width:100dvh;height:100dvw;
  transform-origin:0 0;transform:rotate(90deg) translateY(-100%);
  padding:0;align-items:stretch;background:#000}
-body.rot #frame{width:100%;height:100%;aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
+/* Specificity must beat "#wrap:fullscreen #frame" (2 IDs) above, which
+   otherwise keeps the frame at portrait 100vw x 100dvh inside the rotated
+   landscape wrap: the iframe player then lays out in a tall portrait box,
+   its video centres far below the visible strip and only a cropped slice
+   shows (seen on Pornhub). Swapped viewport units = exact wrap size. */
+body.rot #wrap #frame{width:100vh;height:100vw;width:100dvh;height:100dvw;
+ aspect-ratio:auto;max-width:none;max-height:none;flex:0 0 auto}
 body.rot #bar{display:none}
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
  padding:10px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
