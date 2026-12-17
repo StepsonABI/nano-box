@@ -3769,17 +3769,27 @@ body.tgfs #bar,body.fs #bar,#wrap:fullscreen+#bar{display:none}
    Controls live inside #frame, so they rotate (and stay tappable) too.
    Removed automatically if the device really rotates to landscape. */
 body.rot{overflow:hidden}
+/* Wrap size comes from JS-measured innerWidth/innerHeight (--pvw/--pvh,
+   set in updateRotation) swapped once: width=viewport height,
+   height=viewport width. Viewport units alone proved unreliable inside
+   Telegram fullscreen (dvh/dvw need not match the visible box), so they
+   are only the pre-JS fallback. rotate(90deg) translateY(-100%) with
+   origin 0 0 then maps the wrap exactly onto the portrait viewport:
+   local (x,y) -> screen (H-y, x) for viewport W x H. */
 body.rot #wrap{position:fixed;top:0;left:0;z-index:50;
  width:100vh;height:100vw;width:100dvh;height:100dvw;
+ width:var(--pvh,100dvh);height:var(--pvw,100dvw);
  transform-origin:0 0;transform:rotate(90deg) translateY(-100%);
- padding:0;align-items:stretch;background:#000}
-/* Specificity must beat "#wrap:fullscreen #frame" (2 IDs) above, which
-   otherwise keeps the frame at portrait 100vw x 100dvh inside the rotated
-   landscape wrap: the iframe player then lays out in a tall portrait box,
-   its video centres far below the visible strip and only a cropped slice
-   shows (seen on Pornhub). Swapped viewport units = exact wrap size. */
-body.rot #wrap #frame{width:100vh;height:100vw;width:100dvh;height:100dvw;
- aspect-ratio:auto;max-width:none;max-height:none;flex:0 0 auto}
+ padding:0;align-items:stretch;justify-content:stretch;background:#000}
+/* The frame must NOT swap dimensions again: the wrap is already the
+   rotated landscape box, so the frame is simply 100% x 100% of it
+   (v19 sized it 100dvh x 100dvw, a second swap against the wrap, and
+   Pornhub showed only a narrow strip with the rest black).
+   Specificity (2 IDs + class) beats "#wrap:fullscreen #frame" and
+   "body.tgfs/fs #frame" above. Iframe/video/controls are absolute
+   100%/inset-0 inside the frame, so they fill/rotate with it. */
+body.rot #wrap #frame{width:100%;height:100%;margin:0;
+ aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
 body.rot #bar{display:none}
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
  padding:10px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
@@ -3860,6 +3870,10 @@ function updateRotation(){
   try{var fs=document.body.classList.contains('fs')||
       document.body.classList.contains('tgfs')||!!document.fullscreenElement;
     var portrait=window.innerHeight>window.innerWidth;
+    // Exact visible size for the rotated wrap (see body.rot CSS): do not
+    // trust dvw/dvh inside Telegram fullscreen.
+    document.documentElement.style.setProperty('--pvw',window.innerWidth+'px');
+    document.documentElement.style.setProperty('--pvh',window.innerHeight+'px');
     document.body.classList.toggle('rot',!!(fs&&portrait));}catch(e){}
 }
 function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));
@@ -4072,18 +4086,23 @@ try{if(screen.orientation&&screen.orientation.addEventListener)
 window.addEventListener('orientationchange',function(){
   if(document.body.classList.contains('fs'))lockLandscapeSoon();});
 function browserFs(){
-  var wrap=document.getElementById('wrap');
+  // Fullscreen the root element, NOT #wrap: the UA :fullscreen stylesheet
+  // forces width/height:100% and transform:none with !important on the
+  // fullscreen element itself, which would cancel the CSS rotation and
+  // the swapped wrap size. #wrap stays a normal (rotatable) child;
+  // body.fs rules already hide #bar and show the exit button.
+  var root=document.documentElement;
   document.body.classList.add('fs');updateRotation();
   try{
     var pr=null;
-    if(wrap.requestFullscreen){pr=wrap.requestFullscreen({navigationUI:'hide'});}
-    else if(wrap.webkitRequestFullscreen){wrap.webkitRequestFullscreen();}
+    if(root.requestFullscreen){pr=root.requestFullscreen({navigationUI:'hide'});}
+    else if(root.webkitRequestFullscreen){root.webkitRequestFullscreen();}
     else if(vid.webkitEnterFullscreen){vid.webkitEnterFullscreen();}
     if(pr&&pr.then)pr.then(lockLandscapeSoon).catch(function(){
-      try{var p2=wrap.requestFullscreen();
+      try{var p2=root.requestFullscreen();
         if(p2&&p2.then)p2.then(lockLandscapeSoon).catch(function(){});
       }catch(e){}});
-  }catch(e){try{wrap.requestFullscreen();}catch(e2){}}
+  }catch(e){try{root.requestFullscreen();}catch(e2){}}
   lockLandscapeSoon();
 }
 function goFullscreen(){
