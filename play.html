@@ -3791,6 +3791,23 @@ body.rot #wrap{position:fixed;top:0;left:0;z-index:50;
 body.rot #wrap #frame{width:100%;height:100%;margin:0;
  aspect-ratio:auto;max-width:none;max-height:none;flex:1 1 auto}
 body.rot #bar{display:none}
+/* Iframe-embed sites (Pornhub/RedTube/YouPorn/Eporner/PornTrex) must NOT
+   be CSS-rotated: their players size the video from the device
+   orientation/screen, not the iframe box, so under rotate(90deg) the
+   video stayed portrait-sized in a corner with the rest black (user
+   screenshots 2026-12-17, v19+v20). Direct HLS/MP4 for Pornhub is not
+   browser-playable either: phncdn segments/MP4 require a pornhub.com
+   Referer (404/474 with a github.io referer, verified 2026-12-17), and
+   a page cannot spoof Referer. So embed fullscreen is a clean 16/9 box
+   centred on black in portrait; if the orientation lock or a physical
+   phone rotation makes the viewport landscape, it fills the screen. */
+body.embedmode.fs #wrap,body.embedmode.tgfs #wrap{align-items:center;justify-content:center}
+body.embedmode.fs #frame,body.embedmode.tgfs #frame{width:100vw;height:56.25vw;
+ max-height:100dvh;aspect-ratio:auto;flex:none;margin:auto}
+@media (orientation:landscape){
+ body.embedmode.fs #frame,body.embedmode.tgfs #frame{width:100vw;height:100dvh;max-height:none}}
+#frame:fullscreen{width:100%;height:100%;background:#000}
+#frame:fullscreen iframe{width:100%;height:100%}
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;
  padding:10px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
  background:linear-gradient(transparent,rgba(0,0,0,.85))}
@@ -3874,7 +3891,11 @@ function updateRotation(){
     // trust dvw/dvh inside Telegram fullscreen.
     document.documentElement.style.setProperty('--pvw',window.innerWidth+'px');
     document.documentElement.style.setProperty('--pvh',window.innerHeight+'px');
-    document.body.classList.toggle('rot',!!(fs&&portrait));}catch(e){}
+    // CSS rotation only for our native player (video element reflows to
+    // the rotated box). Iframe embeds mis-size under rotation (see
+    // body.embedmode CSS), so they never get .rot.
+    var native=(typeof hls!=='undefined'&&!!(hls||mp4));
+    document.body.classList.toggle('rot',!!(fs&&portrait&&native));}catch(e){}
 }
 function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));
   if(tg&&tg.isFullscreen&&typeof lockLandscapeSoon==='function')lockLandscapeSoon();
@@ -3926,6 +3947,7 @@ function showRetry(){
 }
 document.getElementById('retry').onclick=function(){location.reload();};
 var currentKind='';
+var embedMode=false;
 function nextSource(){
   // xHamster MP4 first; if it stalls/errors, reload with HLS only, then embed.
   if(currentKind==='mp4'&&hls){
@@ -4055,10 +4077,11 @@ if(hls||mp4){
   vid.style.display='block';
   showRetry();
 }else{
+  embedMode=true;document.body.classList.add('embedmode');
   var fr=document.getElementById('player');fr.style.display='block';
   if(id&&EMBED[site])fr.src=EMBED[site];
   else document.getElementById('hint').textContent='❌ لینک فیلم معتبر نیست.';
-  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن.';
+  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن. برای تمام‌صفحه افقی، گوشی رو بچرخون.';
 }
 function isLandscape(){
   try{if(screen.orientation&&screen.orientation.type)
@@ -4105,8 +4128,30 @@ function browserFs(){
   }catch(e){try{root.requestFullscreen();}catch(e2){}}
   lockLandscapeSoon();
 }
+function tgFsFallback(){
+  try{if(tg&&tg.requestFullscreen&&(!tg.isVersionAtLeast||tg.isVersionAtLeast('8.0'))){
+    tg.requestFullscreen();lockLandscapeSoon();}}catch(e){}
+}
 function goFullscreen(){
   document.body.classList.add('fs');updateRotation();
+  if(embedMode){
+    // Embed sites: browser-fullscreen the frame itself and try a real
+    // landscape lock (the embed player relayouts correctly in a real
+    // landscape viewport; it breaks under CSS rotation). If the webview
+    // refuses element fullscreen, fall back to Telegram fullscreen,
+    // where the embedmode CSS centres a clean 16/9 box.
+    var frame=document.getElementById('frame');
+    try{
+      var pr=frame.requestFullscreen?frame.requestFullscreen({navigationUI:'hide'}):null;
+      if(pr&&pr.then)pr.then(lockLandscapeSoon).catch(function(){tgFsFallback();});
+      else if(!frame.requestFullscreen)tgFsFallback();
+    }catch(e){tgFsFallback();}
+    lockLandscapeSoon();
+    setTimeout(function(){try{
+      if(!document.fullscreenElement&&!(tg&&tg.isFullscreen))tgFsFallback();
+    }catch(e){}},800);
+    return;
+  }
   lockLandscape(); // try before fullscreen too (some WebViews allow it)
   var tgFs=false;
   try{
