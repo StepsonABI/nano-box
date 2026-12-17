@@ -3820,9 +3820,10 @@ body.embedrot #wrap #frame{position:fixed;left:50%;top:50%;
 /* Exit button lives inside the rotated frame, so counter-rotate and
    counter-scale it to stay readable/tappable at real size. Local
    top-left area maps to the screen top-right, below Telegram's header
-   and clear of the embed player's own bottom controls. Taps inside
-   the iframe never reach this page, so it stays visible (no auto-hide
-   for embed sites). */
+   and clear of the embed player's own bottom controls. It auto-hides
+   after ~3s like the native (xHamster) player controls (body.hideui);
+   taps inside the iframe never reach this page, so a transparent
+   corner tap zone (#tapzone, below) brings it back. */
 body.embedrot #exitfs{display:block;top:170px;left:24px;right:auto;
  transform:rotate(-90deg) scale(var(--escale-inv,1));transform-origin:center center}
 #frame:fullscreen{width:100%;height:100%;background:#000}
@@ -3862,6 +3863,16 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
 #retry{display:none;background:#e91e63;font-weight:bold}
 #seekbar,#exitfs{transition:opacity .35s ease}
 body.hideui #seekbar,body.hideui #exitfs,body.hideui #qmenu{opacity:0;pointer-events:none!important}
+/* Transparent corner tap zone (embed fullscreen only): while the exit
+   button is auto-hidden it catches a tap in the top-right corner --
+   where the exit button sits -- and reveals it again for ~3s. While
+   controls are shown it is inert, so the exit button itself stays
+   tappable and the embed player's controls are not blocked. */
+#tapzone{display:none;position:fixed;top:40px;right:0;width:88px;height:104px;
+ z-index:60;background:transparent;border:none;padding:0;cursor:pointer;
+ -webkit-tap-highlight-color:transparent}
+body.embedmode.fs #tapzone,body.embedmode.tgfs #tapzone{display:block;pointer-events:none}
+body.hideui.embedmode.fs #tapzone,body.hideui.embedmode.tgfs #tapzone{pointer-events:auto}
 body.hideui{cursor:none}
 #err{display:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-size:16px;text-align:center;background:rgba(0,0,0,.65);padding:14px 18px;border-radius:14px;line-height:1.9;width:min(88%,420px)}
 </style>
@@ -3888,6 +3899,7 @@ body.hideui{cursor:none}
 </div>
 </div>
 </div>
+<button id="tapzone" aria-label="نمایش دکمه خروج از تمام‌صفحه"></button>
 <div id="bar">
 <div id="title"></div>
 <button id="fs">⛶ تمام‌صفحه</button>
@@ -3934,7 +3946,10 @@ function updateRotation(){
 }
 function syncFs(){try{document.body.classList.toggle('tgfs',!!(tg&&tg.isFullscreen));
   if(tg&&tg.isFullscreen&&typeof lockLandscapeSoon==='function')lockLandscapeSoon();
-  updateRotation();}catch(e){}}
+  updateRotation();
+  // Entering fullscreen: show the exit button briefly, then auto-hide.
+  if(tg&&tg.isFullscreen&&typeof showControls==='function')showControls();
+  }catch(e){}}
 window.addEventListener('resize',updateRotation);
 window.addEventListener('orientationchange',function(){
   updateRotation();setTimeout(updateRotation,300);});
@@ -3949,11 +3964,22 @@ var hls=p.get('hls')||'', mp4=p.get('mp4')||'', thumb=p.get('thumb')||'';
 document.getElementById('title').textContent=p.get('title')||'';
 var vid=document.getElementById('vid');
 var hideTimer=null;
+function embedFsActive(){
+  return typeof embedMode!=='undefined'&&embedMode&&
+    (embedFsWanted||document.body.classList.contains('fs')||
+     document.body.classList.contains('tgfs'));}
+function nativePlaying(){
+  return typeof vid!=='undefined'&&!!vid&&!vid.paused&&!vid.ended&&(hls||mp4);}
 function showControls(){document.body.classList.remove('hideui');
   if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}
-  if(!vid.paused&&!vid.ended&&(hls||mp4)){
+  // Auto-hide like xHamster: native controls while playing, and the
+  // exit button over embed (iframe) fullscreen. Embed playback state
+  // is invisible to us, so fullscreen alone drives its timer; the
+  // corner tap zone reveals the button again.
+  if(nativePlaying()||embedFsActive()){
     hideTimer=setTimeout(function(){
-      if(!vid.paused&&!vid.ended)document.body.classList.add('hideui');},3000);}}
+      if(nativePlaying()||embedFsActive())
+        document.body.classList.add('hideui');},3000);}}
 function keepControls(){document.body.classList.remove('hideui');
   if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}}
 function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
@@ -4214,8 +4240,12 @@ function goFullscreen(){
 document.getElementById('frame').addEventListener('pointermove',function(e){
   if(e.pointerType==='mouse'&&(hls||mp4))showControls();},{passive:true});
 document.getElementById('fs').onclick=function(){goFullscreen();showControls();};
+// Corner tap while the exit button is auto-hidden over an embed
+// player: reveal it again (showControls re-arms the ~3s hide timer).
+document.getElementById('tapzone').onclick=function(e){
+  e.stopPropagation();showControls();};
 function exitFullscreenAll(){
-  embedFsWanted=false;
+  embedFsWanted=false;keepControls();
   document.body.classList.remove('fs');document.body.classList.remove('rot');
   document.body.classList.remove('embedrot');
   try{if(document.fullscreenElement){document.exitFullscreen();}}catch(e){}
@@ -4227,8 +4257,8 @@ function exitFullscreenAll(){
 }
 document.getElementById('exitfs').onclick=function(e){e.stopPropagation();exitFullscreenAll();keepControls();};
 document.addEventListener('fullscreenchange',function(){
-  if(document.fullscreenElement)lockLandscapeSoon();
-  else if(!embedFsWanted)document.body.classList.remove('fs');
+  if(document.fullscreenElement){lockLandscapeSoon();showControls();}
+  else if(!embedFsWanted){document.body.classList.remove('fs');keepControls();}
   updateRotation();});
 document.getElementById('close').onclick=function(){
   exitFullscreenAll();
