@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- v30: no Referer on ANY request from this page. Eporner serves a
+     ~1 min teaser MP4 when the request carries a github.io Referer
+     and the full film with none (verified 2026-12-19: 61s vs 3974s);
+     the referrerpolicy attribute on <video> did not stop the Referer
+     in Telegram's WebView. Every other stream site range-checks 206
+     with no Referer too, and iframe embeds are unaffected (requests
+     inside the iframe carry the site's own origin). -->
+<meta name="referrer" content="no-referrer">
 <title>▶️ پخش فیلم</title>
 <script>
 // WebView
@@ -3987,6 +3995,7 @@ var p=new URLSearchParams(location.search);
 var site=(p.get('site')||'xvideos').toLowerCase();
 var id=(p.get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
 var hls=p.get('hls')||'', mp4=p.get('mp4')||'', thumb=p.get('thumb')||'';
+var expectedDur=parseInt(p.get('dur')||'0',10)||0;
 document.getElementById('title').textContent=p.get('title')||'';
 var vid=document.getElementById('vid');
 var hideTimer=null;
@@ -4172,7 +4181,9 @@ function setQuality(q){
 }
 if(hls||mp4){
   // Eporner signed MP4: github.io Referer gets a short teaser file,
-  // no Referer gets the full film (verified 2026-12-17).
+  // no Referer gets the full film (verified 2026-12-17/19). The page
+  // meta referrer (v30) is what actually suppresses it in Telegram's
+  // WebView; the attribute below is kept as a second layer.
   if(site==='eporner')vid.setAttribute('referrerpolicy','no-referrer');
   vid.style.display='block';
   document.getElementById('seekbar').style.display='flex';
@@ -4229,7 +4240,14 @@ if(hls||mp4){
   // Initial load watchdog (v28): no canplay/progress in 8s -> quality
   // step-down (Eporner) or embed fallback, never infinite loading.
   armWatchdog(8000);
-  vid.addEventListener('loadedmetadata',function(){if(resumePos>1&&vid.duration&&resumePos<vid.duration-2){try{vid.currentTime=resumePos;}catch(e){}}syncPlayUI();tryPlay();});
+  vid.addEventListener('loadedmetadata',function(){
+    // Teaser guard (v30): the bot passes the listed duration; if the
+    // stream that actually loaded is a fraction of it (Eporner teaser
+    // file), switch to the site's own embed player, which serves the
+    // full film, instead of playing a 1-minute teaser.
+    if(expectedDur>1200&&isFinite(vid.duration)&&vid.duration>0&&
+       vid.duration<expectedDur*0.5){startEmbedFallback();return;}
+    if(resumePos>1&&vid.duration&&resumePos<vid.duration-2){try{vid.currentTime=resumePos;}catch(e){}}syncPlayUI();tryPlay();});
   syncPlayUI();tryPlay();
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
   function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}}
