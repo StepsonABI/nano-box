@@ -4042,10 +4042,13 @@ function showToast(msg){
 // file; slow VPN/mobile data or a referer quirk in the WebView can leave
 // it on «در حال بارگذاری…» forever) -> switch in place to the site's
 // embed player (rotated fullscreen + tap shield + auto-hide exit, same
-// as Pornhub) instead of infinite loading. xHamster excluded: its embed
-// stays stuck on the thumbnail (ad-click gate), retry is better there.
+// as Pornhub) instead of infinite loading. v29: xHamster included as
+// the last resort too -- when the bot could not resolve a direct
+// stream at all (intermittent shell pages, Hot Pearl 2026-12-18) the
+// old code showed only the error screen; its embed may gate behind a
+// tap, but that beats a dead end.
 function startEmbedFallback(){
-  if(embedMode||!id||!EMBED[site]||site==='xhamster'){showRetry();return;}
+  if(embedMode||!id||!EMBED[site]){showRetry();return;}
   embedMode=true;document.body.classList.add('embedmode');
   document.body.classList.remove('rot');
   try{vid.pause();vid.removeAttribute('src');vid.load();}catch(e){}
@@ -4253,8 +4256,9 @@ if(hls||mp4){
       tapTimer=setTimeout(function(){tapTimer=null;togglePlay();},320);}
   });
 }else if(STREAM_SITES[site]){
-  vid.style.display='block';
-  showRetry();
+  // v29: bot sent no direct stream (resolve failed) -> site embed
+  // player straight away instead of the error screen.
+  startEmbedFallback();
 }else{
   embedMode=true;document.body.classList.add('embedmode');
   var fr=document.getElementById('player');fr.style.display='block';
