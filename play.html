@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- v30: no Referer on ANY request from this page. Eporner serves a
+<!-- v31: Eporner always embed (full film); no Referer on ANY request from this page. Eporner serves a
      ~1 min teaser MP4 when the request carries a github.io Referer
      and the full film with none (verified 2026-12-19: 61s vs 3974s);
      the referrerpolicy attribute on <video> did not stop the Referer
@@ -3996,6 +3996,10 @@ var site=(p.get('site')||'xvideos').toLowerCase();
 var id=(p.get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
 var hls=p.get('hls')||'', mp4=p.get('mp4')||'', thumb=p.get('thumb')||'';
 var expectedDur=parseInt(p.get('dur')||'0',10)||0;
+// v31: Eporner direct MP4 = teaser from this origin (see bot.py);
+// never play it natively, even from an old button carrying stream
+// params -- its embed player serves the full film.
+if(site==='eporner'){hls='';mp4='';}
 document.getElementById('title').textContent=p.get('title')||'';
 var vid=document.getElementById('vid');
 var hideTimer=null;
@@ -4030,7 +4034,7 @@ var EMBED={
     tnaflix:'https://player.tnaflix.com/video/'+id,
     porntrex:'https://www.porntrex.com/embed/'+id
   };
-var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1,eporner:1};
+var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1};
 function showRetry(){
   keepControls();
   try{vid.pause();}catch(e){}
@@ -4241,11 +4245,11 @@ if(hls||mp4){
   // step-down (Eporner) or embed fallback, never infinite loading.
   armWatchdog(8000);
   vid.addEventListener('loadedmetadata',function(){
-    // Teaser guard (v30): the bot passes the listed duration; if the
+    // Teaser guard (v31, all durations): the bot passes the listed duration; if the
     // stream that actually loaded is a fraction of it (Eporner teaser
     // file), switch to the site's own embed player, which serves the
     // full film, instead of playing a 1-minute teaser.
-    if(expectedDur>1200&&isFinite(vid.duration)&&vid.duration>0&&
+    if(expectedDur>180&&isFinite(vid.duration)&&vid.duration>0&&
        vid.duration<expectedDur*0.5){startEmbedFallback();return;}
     if(resumePos>1&&vid.duration&&resumePos<vid.duration-2){try{vid.currentTime=resumePos;}catch(e){}}syncPlayUI();tryPlay();});
   syncPlayUI();tryPlay();
@@ -4409,8 +4413,14 @@ document.addEventListener('fullscreenchange',function(){
   if(document.fullscreenElement){lockLandscapeSoon();showControls();}
   else if(!embedFsWanted){document.body.classList.remove('fs');keepControls();}
   updateRotation();});
+try{if(new URLSearchParams(location.search).get('back')==='miniapp')
+  document.getElementById('close').textContent='⬅️ بازگشت به فیلم‌ها';}catch(e){}
 document.getElementById('close').onclick=function(){
   exitFullscreenAll();
+  try{var _p=new URLSearchParams(location.search);
+    if(_p.get('back')==='miniapp'){
+      location.href='links.html?v=19&name='+encodeURIComponent(_p.get('name')||'');
+      return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
 };
