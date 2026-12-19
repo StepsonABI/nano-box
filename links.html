@@ -3976,7 +3976,7 @@ function playFilm(f){
   var q=new URLSearchParams({site:f.site,id:f.id,title:(f.title||'').slice(0,80),
     dur:String(f.dur||0),back:'miniapp',name:curName});
   if(f.thumb)q.set('thumb',f.thumb);
-  location.href='play.html?v=35&'+q.toString();
+  location.href='play.html?v=36&'+q.toString();
 }
 function closeFilms(){
   curName='';
