@@ -4032,7 +4032,8 @@ var EMBED={
     youporn:'https://www.youporn.com/embed/'+id+'/',
     eporner:'https://www.eporner.com/embed/'+id+'/',
     tnaflix:'https://player.tnaflix.com/video/'+id,
-    porntrex:'https://www.porntrex.com/embed/'+id
+    porntrex:'https://www.porntrex.com/embed/'+id,
+    drtuber:'https://www.drtuber.com/embed/'+id
   };
 var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1};
 function showRetry(){
@@ -4419,7 +4420,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=19&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=20&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
