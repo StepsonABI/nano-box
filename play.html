@@ -3752,7 +3752,6 @@
 })();
 
 </script>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#000;color:#f2f2f5;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
@@ -3927,7 +3926,7 @@ body.embedrot #tapshield{display:block;pointer-events:auto}
 <button id="back10">⏪ 10</button>
 <button id="fwd10">10 ⏩</button>
 <div id="time">0:00 / 0:00</div>
-<button id="qbtn">⚙️ کیفیت</button>
+<button id="qbtn">🎚 کیفیت</button>
 </div>
 </div>
 </div>
@@ -4184,7 +4183,20 @@ function setQuality(q){
     sessionStorage.setItem('playQExplicit','1');}catch(e){}
   location.reload();
 }
-if(hls||mp4){
+// hls.js loads async (v33): a blocking CDN script in <head> left a
+// white page when the CDN was slow/blocked. If it does not arrive in
+// 4s, native playback falls back to MP4 / embed instead of hanging.
+var hlsJsReady=new Promise(function(res){
+  if(window.Hls){res(true);return;}
+  var done=false;function fin(v){if(!done){done=true;res(v);}}
+  var sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js';
+  sc.onload=function(){fin(!!window.Hls);};
+  sc.onerror=function(){fin(false);};
+  document.head.appendChild(sc);
+  setTimeout(function(){fin(!!window.Hls);},4000);
+});
+function initNative(){
   // Eporner signed MP4: github.io Referer gets a short teaser file,
   // no Referer gets the full film (verified 2026-12-17/19). The page
   // meta referrer (v30) is what actually suppresses it in Telegram's
@@ -4278,7 +4290,10 @@ if(hls||mp4){
     }else{lastTap=now;lastX=e.clientX;
       tapTimer=setTimeout(function(){tapTimer=null;togglePlay();},320);}
   });
-}else if(STREAM_SITES[site]){
+}
+if(hls&&!mp4){hlsJsReady.then(function(){initNative();});}
+else if(hls||mp4){initNative();}
+else if(STREAM_SITES[site]){
   // v29: bot sent no direct stream (resolve failed) -> site embed
   // player straight away instead of the error screen.
   startEmbedFallback();
@@ -4420,7 +4435,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=20&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=22&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
