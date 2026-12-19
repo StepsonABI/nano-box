@@ -3773,20 +3773,40 @@ h1{font-size:18px;text-align:center;margin:4px 0 8px;text-shadow:0 2px 10px rgba
 .sites a:active{background:#e91e63}
 #playbtn{display:block;text-align:center;padding:14px 6px;border-radius:13px;background:#e91e63;color:#fff;text-decoration:none;font-size:16px;font-weight:bold;margin-bottom:9px}
 #delbtn{width:100%;margin:0 0 9px;padding:13px;border:1px solid rgba(255,82,82,.65);border-radius:13px;background:rgba(120,10,30,.55);color:#ffd7d7;font-size:15px;cursor:pointer}
+#filmsview{display:none}
+#filmshead{display:flex;align-items:center;gap:8px;margin:4px 0 8px}
+#filmsback{flex:0 0 auto;border:none;border-radius:12px;background:rgba(109,40,168,.75);color:#fff;padding:10px 14px;font-size:14px;cursor:pointer}
+#filmstitle{flex:1;text-align:center;font-size:17px;direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid rgba(216,180,254,.5);background:rgba(43,10,74,.72);color:#fff;border-radius:99px;padding:7px 12px;font-size:13px;cursor:pointer;direction:ltr}
+.chip.on{background:#e91e63;border-color:#e91e63;font-weight:bold}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fcard{background:rgba(46,16,82,.9);border:1px solid rgba(192,132,252,.5);border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 6px 18px rgba(10,0,25,.45)}
+.fcard:active{transform:scale(.97)}
+.fthumb{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#4c1d95,#9d174d);overflow:hidden}
+.fthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.fdur{position:absolute;bottom:5px;inset-inline-end:5px;background:rgba(0,0,0,.78);color:#fff;font-size:11px;padding:2px 7px;border-radius:99px;direction:ltr}
+.fplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:rgba(233,30,99,.92);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;pointer-events:none}
+.ftitle{padding:7px 8px 2px;font-size:12px;line-height:1.5;direction:ltr;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+.fsite{padding:0 8px 8px;font-size:11px;color:#d8b4fe;direction:ltr;text-align:left}
+#filmsmsg{text-align:center;color:#e9d5ff;padding:34px 8px;line-height:2}
+#filmsmsg button{margin-top:10px;border:none;border-radius:12px;background:#e91e63;color:#fff;padding:12px 18px;font-size:15px;cursor:pointer}
 #close{width:100%;margin-top:12px;padding:13px;border:none;border-radius:13px;background:rgba(109,40,168,.65);color:#fff;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body>
 <h1>⭐ لیست اسم‌ها</h1>
 <input id="search" type="search" placeholder="🔎 جستجوی اسم…" autocomplete="off">
-<div id="count"></div><div style="text-align:center;color:#e9d5ff;font-size:11px;margin:-2px 0 8px">▶️ روی عکس بزن تا فیلم‌هاش توی ربات بیاد · 🌐 یعنی سایت‌ها</div>
+<div id="count"></div><div style="text-align:center;color:#e9d5ff;font-size:11px;margin:-2px 0 8px">▶️ روی عکس بزن تا فیلم‌هاش همینجا بیاد · 🌐 یعنی سایت‌ها</div>
 <div class="grid" id="grid"></div>
 <div id="empty">❌ اسمی پیدا نشد</div>
+<div id="filmsview"><div id="filmshead"><button id="filmsback">⬅️ بازگشت</button><div id="filmstitle"></div></div><div id="chips"></div><div id="filmsmsg"></div><div class="fgrid" id="fgrid"></div></div>
 <div id="backdrop"></div>
-<div id="sheet"><h2 id="sheetName"></h2><a id="playbtn" href="#" target="_blank" rel="noopener noreferrer">▶️ فیلم‌ها در ربات</a><button id="delbtn">🗑 حذف اسم (فقط مدیر)</button><div class="sites" id="sites"></div><button id="close">⬅️ بازگشت</button></div>
+<div id="sheet"><h2 id="sheetName"></h2><a id="playbtn" href="#" target="_blank" rel="noopener noreferrer">▶️ فیلم‌ها همینجا</a><button id="delbtn">🗑 حذف اسم (فقط مدیر)</button><div class="sites" id="sites"></div><button id="close">⬅️ بازگشت</button></div>
 <script>
 try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#3b0f63');tg.setBackgroundColor('#2a0a4a');}catch(e2){}}}catch(e){}
-var DATA=[{"name": "adel bye", "img": "https://stepsonabi.github.io/nano-box/photos/adel-bye.jpg?v=1797418008"}, {"name": "Alaska-Young", "img": "https://stepsonabi.github.io/nano-box/photos/alaska-young.jpg?v=1797373124"}, {"name": "Alex Grey", "img": "https://stepsonabi.github.io/nano-box/photos/alex-grey.jpg?v=1797391388"}, {"name": "AliceAtwood", "img": "https://stepsonabi.github.io/nano-box/photos/aliceatwood.jpg?v=1797418008"}, {"name": "AlifieKush", "img": "https://stepsonabi.github.io/nano-box/photos/alifiekush.jpg?v=1797419423"}, {"name": "Alita Angel", "img": "https://stepsonabi.github.io/nano-box/photos/alita-angel.jpg?v=1797418008"}, {"name": "Angel X", "img": "https://stepsonabi.github.io/nano-box/photos/angel-x.jpg?v=1797373126"}, {"name": "Baby Kitten", "img": "https://stepsonabi.github.io/nano-box/photos/baby-kitten.jpg?v=1797417812"}, {"name": "Bella Gray", "img": "https://stepsonabi.github.io/nano-box/photos/bella-gray.jpg?v=1797418008"}, {"name": "BelleNiko", "img": "https://stepsonabi.github.io/nano-box/photos/belleniko.jpg?v=1797418008"}, {"name": "Brooke Tilli", "img": "https://stepsonabi.github.io/nano-box/photos/brooke-tilli.jpg?v=1797418008"}, {"name": "Coco Lovelock", "img": "https://stepsonabi.github.io/nano-box/photos/coco-lovelock.jpg?v=1797418008"}, {"name": "COCONEY", "img": "https://stepsonabi.github.io/nano-box/photos/coconey.jpg?v=1797418008"}, {"name": "Crystal_White_off", "img": "https://stepsonabi.github.io/nano-box/photos/crystal-white-off.jpg?v=1797418008"}, {"name": "Cutie Kim", "img": "https://stepsonabi.github.io/nano-box/photos/cutie-kim.jpg?v=1797373905"}, {"name": "Dakota Doll", "img": "https://stepsonabi.github.io/nano-box/photos/dakota-doll.jpg?v=1797363898"}, {"name": "Dakota Tyler", "img": "https://stepsonabi.github.io/nano-box/photos/dakota-tyler.jpg?v=1797418008"}, {"name": "Demi Hawks", "img": "https://stepsonabi.github.io/nano-box/photos/demi-hawks.jpg?v=1797418008"}, {"name": "Diana Rider", "img": "https://stepsonabi.github.io/nano-box/photos/diana-rider.jpg?v=1797418008"}, {"name": "DollHole", "img": "https://stepsonabi.github.io/nano-box/photos/dollhole.jpg?v=1797419923"}, {"name": "Dolly Little", "img": "https://stepsonabi.github.io/nano-box/photos/dolly-little.jpg?v=1797418008"}, {"name": "Ellie_Wild", "img": "https://stepsonabi.github.io/nano-box/photos/ellie-wild.jpg?v=1797419614"}, {"name": "Elsa Jean", "img": "https://stepsonabi.github.io/nano-box/photos/elsa-jean.jpg?v=1797391199"}, {"name": "Estie Kay", "img": "https://stepsonabi.github.io/nano-box/photos/estie-kay.jpg?v=1797418008"}, {"name": "Eva Barbie", "img": "https://stepsonabi.github.io/nano-box/photos/eva-barbie.jpg?v=1797418008"}, {"name": "Eva Elfie", "img": "https://stepsonabi.github.io/nano-box/photos/eva-elfie.jpg?v=1797418008"}, {"name": "Grazia Narciso", "img": "https://stepsonabi.github.io/nano-box/photos/grazia-narciso.jpg?v=1797379119"}, {"name": "Hazel Moore", "img": "https://stepsonabi.github.io/nano-box/photos/hazel-moore.jpg?v=1797418008"}, {"name": "Hot Pearl", "img": "https://stepsonabi.github.io/nano-box/photos/hot-pearl.jpg?v=1797418008"}, {"name": "Indigo Sin", "img": "https://stepsonabi.github.io/nano-box/photos/indigo-sin.jpg?v=1797418008"}, {"name": "Jamie Young Official", "img": "https://stepsonabi.github.io/nano-box/photos/jamie-young-official.jpg?v=1797418008"}, {"name": "Jillian Janson", "img": "https://stepsonabi.github.io/nano-box/photos/jillian-janson.jpg?v=1797391091"}, {"name": "Kate Kuray", "img": "https://stepsonabi.github.io/nano-box/photos/kate-kuray.jpg?v=1797418008"}, {"name": "Kenzie Reeves", "img": "https://stepsonabi.github.io/nano-box/photos/kenzie-reeves.jpg?v=1797418008"}, {"name": "Lexi Lore", "img": "https://stepsonabi.github.io/nano-box/photos/lexi-lore.jpg?v=1797418008"}, {"name": "Lil karina", "img": "https://stepsonabi.github.io/nano-box/photos/lil-karina.jpg?v=1797418008"}, {"name": "Lindsey Lane", "img": "https://stepsonabi.github.io/nano-box/photos/lindsey-lane.jpg?v=1797418008"}, {"name": "Lola Grant", "img": "https://stepsonabi.github.io/nano-box/photos/lola-grant.jpg?v=1797377879"}, {"name": "Lottie Magne", "img": "https://stepsonabi.github.io/nano-box/photos/lottie-magne.jpg?v=1797418008"}, {"name": "Marcy Abadir", "img": "https://stepsonabi.github.io/nano-box/photos/marcy-abadir.jpg?v=1797418008"}, {"name": "Margo Von Teese", "img": "https://stepsonabi.github.io/nano-box/photos/margo-von-teese.jpg?v=1797418008"}, {"name": "Maria Kazi", "img": "https://stepsonabi.github.io/nano-box/photos/maria-kazi.jpg?v=1797418008"}, {"name": "Maximo Garcia", "img": "https://stepsonabi.github.io/nano-box/photos/maximo-garcia.jpg?v=1797375415"}, {"name": "Maya Woulfe", "img": "https://stepsonabi.github.io/nano-box/photos/maya-woulfe.jpg?v=1797418008"}, {"name": "Melanie Marie", "img": "https://stepsonabi.github.io/nano-box/photos/melanie-marie.jpg?v=1797418008"}, {"name": "Mia Cheers", "img": "https://stepsonabi.github.io/nano-box/photos/mia-cheers.jpg?v=1797418008"}, {"name": "Minxx Marley", "img": "https://stepsonabi.github.io/nano-box/photos/minxx-marley.jpg?v=1797418008"}, {"name": "Molly Little", "img": "https://stepsonabi.github.io/nano-box/photos/molly-little.jpg?v=1797418008"}, {"name": "Mottly little", "img": "https://stepsonabi.github.io/nano-box/photos/mottly-little.jpg?v=1797420088"}, {"name": "Myra Glasford", "img": "https://stepsonabi.github.io/nano-box/photos/myra-glasford.jpg?v=1797418008"}, {"name": "Myra Moans", "img": "https://stepsonabi.github.io/nano-box/photos/myra-moans.jpg?v=1797418008"}, {"name": "mysaaat", "img": "https://stepsonabi.github.io/nano-box/photos/mysaaat.jpg?v=1797418008"}, {"name": "Nicole Murkovski", "img": "https://stepsonabi.github.io/nano-box/photos/nicole-murkovski.jpg?v=1797376939"}, {"name": "NoLube", "img": "https://stepsonabi.github.io/nano-box/photos/nolube.jpg?v=1797467299"}, {"name": "Olivia Westsun", "img": "https://stepsonabi.github.io/nano-box/photos/olivia-westsun.jpg?v=1797418008"}, {"name": "PinkLoving", "img": "https://stepsonabi.github.io/nano-box/photos/pinkloving.jpg?v=1797376446"}, {"name": "Polly White", "img": "https://stepsonabi.github.io/nano-box/photos/polly-white.jpg?v=1797418008"}, {"name": "Polly Yangs", "img": "https://stepsonabi.github.io/nano-box/photos/polly-yangs.jpg?v=1797418008"}, {"name": "Porn Force", "img": null}, {"name": "Pretty Mary", "img": "https://stepsonabi.github.io/nano-box/photos/pretty-mary.jpg?v=1797418008"}, {"name": "Princess Alice", "img": "https://stepsonabi.github.io/nano-box/photos/princess-alice.jpg?v=1797378028"}, {"name": "Riley Reid", "img": "https://stepsonabi.github.io/nano-box/photos/riley-reid.jpg?v=1797391277"}, {"name": "Sasha Paige", "img": "https://stepsonabi.github.io/nano-box/photos/sasha-paige.jpg?v=1797418008"}, {"name": "shinaryen", "img": "https://stepsonabi.github.io/nano-box/photos/shinaryen.jpg?v=1797418008"}, {"name": "Shrooms Q", "img": "https://stepsonabi.github.io/nano-box/photos/shrooms-q.jpg?v=1797377650"}, {"name": "Sia Lust", "img": "https://stepsonabi.github.io/nano-box/photos/sia-lust.jpg?v=1797418008"}, {"name": "Stefany", "img": null}, {"name": "Stephanie Moon", "img": "https://stepsonabi.github.io/nano-box/photos/stephanie-moon.jpg?v=1797418008"}, {"name": "Sweet Nymph", "img": null}, {"name": "Thelymia", "img": null}, {"name": "Tim_Monster_Cock", "img": "https://stepsonabi.github.io/nano-box/photos/tim-monster-cock.jpg?v=1797418008"}, {"name": "Tina hot", "img": null}, {"name": "Tiny Angel", "img": "https://stepsonabi.github.io/nano-box/photos/tiny-angel.jpg?v=1797418008"}];
+var DATA=[{"name": "adel bye", "img": "https://stepsonabi.github.io/nano-box/photos/adel-bye.jpg?v=1797418008"}, {"name": "Alaska-Young", "img": "https://stepsonabi.github.io/nano-box/photos/alaska-young.jpg?v=1797373124"}, {"name": "Alex Grey", "img": "https://stepsonabi.github.io/nano-box/photos/alex-grey.jpg?v=1797391388"}, {"name": "Alice_Atwood", "img": "https://stepsonabi.github.io/nano-box/photos/alice-atwood.jpg?v=1797641230"}, {"name": "AlifieKush", "img": "https://stepsonabi.github.io/nano-box/photos/alifiekush.jpg?v=1797419423"}, {"name": "Alison Rey", "img": "https://stepsonabi.github.io/nano-box/photos/alison-rey.jpg?v=1797694201"}, {"name": "Alita Angel", "img": "https://stepsonabi.github.io/nano-box/photos/alita-angel.jpg?v=1797418008"}, {"name": "Angel Smalls", "img": "https://celebritate.com/wp-content/uploads/2023/06/Angel-Smalls.jpg"}, {"name": "Angel X", "img": "https://stepsonabi.github.io/nano-box/photos/angel-x.jpg?v=1797373126"}, {"name": "Ashly Anderson", "img": "https://stepsonabi.github.io/nano-box/photos/ashly-anderson.jpg?v=1797693196"}, {"name": "Athena Rayne", "img": "https://stepsonabi.github.io/nano-box/photos/athena-rayne.jpg?v=1797692915"}, {"name": "Ava Hardy", "img": "https://stepsonabi.github.io/nano-box/photos/ava-hardy.jpg?v=1797638514"}, {"name": "Baby Kitten", "img": "https://stepsonabi.github.io/nano-box/photos/baby-kitten.jpg?v=1797417812"}, {"name": "Bailey Bradshaw", "img": "https://stepsonabi.github.io/nano-box/photos/bailey-bradshaw.jpg?v=1797639293"}, {"name": "Bella Gray", "img": "https://stepsonabi.github.io/nano-box/photos/bella-gray.jpg?v=1797418008"}, {"name": "Bella nova", "img": "https://stepsonabi.github.io/nano-box/photos/bella-nova.jpg?v=1797636640"}, {"name": "bella spark", "img": "https://gccdn.metartnetwork.com/E6B595104E3411DF98790800200C9A66/media/headshots-sfw/bella-spark.jpg"}, {"name": "Belle Knox", "img": "https://stepsonabi.github.io/nano-box/photos/belle-knox.jpg?v=1797693905"}, {"name": "BelleNiko", "img": "https://stepsonabi.github.io/nano-box/photos/belleniko.jpg?v=1797418008"}, {"name": "Braylin Bailey", "img": "https://stepsonabi.github.io/nano-box/photos/braylin-bailey.jpg?v=1797640331"}, {"name": "Brooke Tilli", "img": "https://stepsonabi.github.io/nano-box/photos/brooke-tilli.jpg?v=1797418008"}, {"name": "Coco Lovelock", "img": "https://stepsonabi.github.io/nano-box/photos/coco-lovelock.jpg?v=1797418008"}, {"name": "COCONEY", "img": "https://stepsonabi.github.io/nano-box/photos/coconey.jpg?v=1797418008"}, {"name": "Crystal_White2", "img": "https://stepsonabi.github.io/nano-box/photos/crystal-white2.jpg?v=1797639484"}, {"name": "Crystal_White_off", "img": "https://stepsonabi.github.io/nano-box/photos/crystal-white-off.jpg?v=1797418008"}, {"name": "Cutie Kim", "img": "https://stepsonabi.github.io/nano-box/photos/cutie-kim.jpg?v=1797373905"}, {"name": "Dakota Doll", "img": "https://stepsonabi.github.io/nano-box/photos/dakota-doll.jpg?v=1797363898"}, {"name": "Dakota Tyler", "img": "https://stepsonabi.github.io/nano-box/photos/dakota-tyler.jpg?v=1797418008"}, {"name": "Demi Hawks", "img": "https://stepsonabi.github.io/nano-box/photos/demi-hawks.jpg?v=1797418008"}, {"name": "Diana Rider", "img": "https://stepsonabi.github.io/nano-box/photos/diana-rider.jpg?v=1797418008"}, {"name": "DollHole", "img": "https://stepsonabi.github.io/nano-box/photos/dollhole.jpg?v=1797419923"}, {"name": "Dolly Little", "img": "https://stepsonabi.github.io/nano-box/photos/dolly-little.jpg?v=1797418008"}, {"name": "Ellie_Wild", "img": "https://stepsonabi.github.io/nano-box/photos/ellie-wild.jpg?v=1797419614"}, {"name": "Elsa Jean", "img": "https://stepsonabi.github.io/nano-box/photos/elsa-jean.jpg?v=1797391199"}, {"name": "Estie Kay", "img": "https://stepsonabi.github.io/nano-box/photos/estie-kay.jpg?v=1797418008"}, {"name": "Eva Barbie", "img": "https://stepsonabi.github.io/nano-box/photos/eva-barbie.jpg?v=1797418008"}, {"name": "Eva Elfie", "img": "https://stepsonabi.github.io/nano-box/photos/eva-elfie.jpg?v=1797418008"}, {"name": "Explicit Kait", "img": "https://stepsonabi.github.io/nano-box/photos/explicit-kait.jpg?v=1797638692"}, {"name": "Funky Town", "img": "https://stepsonabi.github.io/nano-box/photos/funky-town.jpg?v=1797637112"}, {"name": "Grazia Narciso", "img": "https://stepsonabi.github.io/nano-box/photos/grazia-narciso.jpg?v=1797379119"}, {"name": "Harmony Wonder", "img": "https://assets-cdn.kellymadisonmedia.com/model/headshot_image/436585/harmony_wonder_model.jpg?w=800&q=65"}, {"name": "Hazel Moore", "img": "https://stepsonabi.github.io/nano-box/photos/hazel-moore.jpg?v=1797418008"}, {"name": "Hot Pearl", "img": "https://stepsonabi.github.io/nano-box/photos/hot-pearl.jpg?v=1797418008"}, {"name": "Indigo Sin", "img": "https://stepsonabi.github.io/nano-box/photos/indigo-sin.jpg?v=1797418008"}, {"name": "Isabella De Laa", "img": "https://stepsonabi.github.io/nano-box/photos/isabella-de-laa.jpg?v=1797641469"}, {"name": "Jamie Young Official", "img": "https://stepsonabi.github.io/nano-box/photos/jamie-young-official.jpg?v=1797418008"}, {"name": "Jericha Jem", "img": "https://stepsonabi.github.io/nano-box/photos/jericha-jem.jpg?v=1797641186"}, {"name": "Jewelz Blu", "img": "https://stepsonabi.github.io/nano-box/photos/jewelz-blu.jpg?v=1797694351"}, {"name": "Jillian Janson", "img": "https://stepsonabi.github.io/nano-box/photos/jillian-janson.jpg?v=1797391091"}, {"name": "Kate Kuray", "img": "https://stepsonabi.github.io/nano-box/photos/kate-kuray.jpg?v=1797418008"}, {"name": "Katerina DeVille", "img": "https://images.psmcdn.net/cdn-cgi/image/width=420,quality=89/tsv4/model/profiles/katerina_deville.jpg"}, {"name": "Katya Rodriguez", "img": "https://stepsonabi.github.io/nano-box/photos/katya-rodriguez.jpg?v=1797638157"}, {"name": "Kenzie Reeves", "img": "https://stepsonabi.github.io/nano-box/photos/kenzie-reeves.jpg?v=1797418008"}, {"name": "Kenzie Taylor", "img": "https://images.psmcdn.net/cdn-cgi/image/width=420,quality=89/tsv4/model/profiles/kenzie_taylor.jpg"}, {"name": "Kwini Kim", "img": "https://stepsonabi.github.io/nano-box/photos/kwini-kim.jpg?v=1797637316"}, {"name": "Kylie Rocket", "img": "https://stepsonabi.github.io/nano-box/photos/kylie-rocket.jpg?v=1797640261"}, {"name": "Lacy Lennon", "img": "https://stepsonabi.github.io/nano-box/photos/lacy-lennon.jpg?v=1797638886"}, {"name": "Leo Ahsoka", "img": "https://stepsonabi.github.io/nano-box/photos/leo-ahsoka.jpg?v=1797639862"}, {"name": "Lexi Lore", "img": "https://stepsonabi.github.io/nano-box/photos/lexi-lore.jpg?v=1797418008"}, {"name": "Lil karina", "img": "https://stepsonabi.github.io/nano-box/photos/lil-karina.jpg?v=1797418008"}, {"name": "Lindsey Lane", "img": "https://stepsonabi.github.io/nano-box/photos/lindsey-lane.jpg?v=1797418008"}, {"name": "Liz Jordan", "img": "https://stepsonabi.github.io/nano-box/photos/liz-jordan.jpg?v=1797640754"}, {"name": "Lola Grant", "img": "https://stepsonabi.github.io/nano-box/photos/lola-grant.jpg?v=1797377879"}, {"name": "Lottie Magne", "img": "https://stepsonabi.github.io/nano-box/photos/lottie-magne.jpg?v=1797418008"}, {"name": "Luna Rishi", "img": "https://stepsonabi.github.io/nano-box/photos/luna-rishi.jpg?v=1797641316"}, {"name": "Mackenzie Moss", "img": "https://stepsonabi.github.io/nano-box/photos/mackenzie-moss.jpg?v=1797694301"}, {"name": "Macy Meadows", "img": "https://stepsonabi.github.io/nano-box/photos/macy-meadows.jpg?v=1797693353"}, {"name": "Madison Summers", "img": "https://stepsonabi.github.io/nano-box/photos/madison-summers.jpg?v=1797640840"}, {"name": "Marcy Abadir", "img": "https://stepsonabi.github.io/nano-box/photos/marcy-abadir.jpg?v=1797418008"}, {"name": "Margo Von Teese", "img": "https://stepsonabi.github.io/nano-box/photos/margo-von-teese.jpg?v=1797418008"}, {"name": "Maria Kazi", "img": "https://stepsonabi.github.io/nano-box/photos/maria-kazi.jpg?v=1797418008"}, {"name": "Maximo Garcia", "img": "https://stepsonabi.github.io/nano-box/photos/maximo-garcia.jpg?v=1797375415"}, {"name": "Maya Woulfe", "img": "https://stepsonabi.github.io/nano-box/photos/maya-woulfe.jpg?v=1797418008"}, {"name": "Melanie Marie", "img": "https://stepsonabi.github.io/nano-box/photos/melanie-marie.jpg?v=1797418008"}, {"name": "Melody Marks", "img": "https://assets-cdn.kellymadisonmedia.com/model/headshot_image/436588/melody_marks1_model.jpg?w=800&q=65"}, {"name": "Mia Cheers", "img": "https://stepsonabi.github.io/nano-box/photos/mia-cheers.jpg?v=1797418008"}, {"name": "Minxx Marley", "img": "https://stepsonabi.github.io/nano-box/photos/minxx-marley.jpg?v=1797418008"}, {"name": "Molly Little", "img": "https://stepsonabi.github.io/nano-box/photos/molly-little.jpg?v=1797418008"}, {"name": "Mottly little", "img": "https://stepsonabi.github.io/nano-box/photos/mottly-little.jpg?v=1797420088"}, {"name": "Myra Glasford", "img": "https://stepsonabi.github.io/nano-box/photos/myra-glasford.jpg?v=1797418008"}, {"name": "Myra Moans", "img": "https://stepsonabi.github.io/nano-box/photos/myra-moans.jpg?v=1797418008"}, {"name": "mysaaat", "img": "https://stepsonabi.github.io/nano-box/photos/mysaaat.jpg?v=1797418008"}, {"name": "Nicole Murkovski", "img": "https://stepsonabi.github.io/nano-box/photos/nicole-murkovski.jpg?v=1797376939"}, {"name": "NoLube", "img": "https://stepsonabi.github.io/nano-box/photos/nolube.jpg?v=1797467299"}, {"name": "Olivia Sparkle", "img": "https://assets-cdn.kellymadisonmedia.com/model/headshot_image/436832/olivia_sparkle_model.jpg?w=800&q=65"}, {"name": "Olivia Westsun", "img": "https://stepsonabi.github.io/nano-box/photos/olivia-westsun.jpg?v=1797418008"}, {"name": "PinkLoving", "img": "https://stepsonabi.github.io/nano-box/photos/pinkloving.jpg?v=1797376446"}, {"name": "Piper Perri", "img": "https://stepsonabi.github.io/nano-box/photos/piper-perri.jpg?v=1797641066"}, {"name": "Polly White", "img": "https://stepsonabi.github.io/nano-box/photos/polly-white.jpg?v=1797418008"}, {"name": "Polly Yangs", "img": "https://stepsonabi.github.io/nano-box/photos/polly-yangs.jpg?v=1797418008"}, {"name": "Porn Force", "img": null}, {"name": "Pretty Mary", "img": "https://stepsonabi.github.io/nano-box/photos/pretty-mary.jpg?v=1797418008"}, {"name": "Princess Alice", "img": "https://stepsonabi.github.io/nano-box/photos/princess-alice.jpg?v=1797378028"}, {"name": "Queenlin", "img": "https://stepsonabi.github.io/nano-box/photos/queenlin.jpg?v=1797694092"}, {"name": "Riley Reid", "img": "https://stepsonabi.github.io/nano-box/photos/riley-reid.jpg?v=1797391277"}, {"name": "Rosalyn Sphinx", "img": "https://stepsonabi.github.io/nano-box/photos/rosalyn-sphinx.jpg?v=1797640897"}, {"name": "Sasha Paige", "img": "https://stepsonabi.github.io/nano-box/photos/sasha-paige.jpg?v=1797418008"}, {"name": "Serena Hill", "img": "https://ts3.mm.bing.net/th?id=OIP.XvkFSgFyFFRIx10hNqHDNwHaJ4&pid=15.1"}, {"name": "Shae Celestine", "img": "https://stepsonabi.github.io/nano-box/photos/shae-celestine.jpg?v=1797693064"}, {"name": "shinaryen", "img": "https://stepsonabi.github.io/nano-box/photos/shinaryen.jpg?v=1797418008"}, {"name": "Shrooms Q", "img": "https://stepsonabi.github.io/nano-box/photos/shrooms-q.jpg?v=1797377650"}, {"name": "Sia Lust", "img": "https://stepsonabi.github.io/nano-box/photos/sia-lust.jpg?v=1797418008"}, {"name": "Stefany", "img": null}, {"name": "Stephanie Moon", "img": "https://stepsonabi.github.io/nano-box/photos/stephanie-moon.jpg?v=1797418008"}, {"name": "Sweet Nymph", "img": null}, {"name": "Thelymia", "img": null}, {"name": "Tim_Monster_Cock", "img": "https://stepsonabi.github.io/nano-box/photos/tim-monster-cock.jpg?v=1797418008"}, {"name": "Tina hot", "img": null}, {"name": "Tiny Angel", "img": "https://stepsonabi.github.io/nano-box/photos/tiny-angel.jpg?v=1797418008"}];
 var SITES=[["🔥 Pornhub", "https://www.pornhub.com/video/search?search={q}"], ["🎬 XVideos", "https://www.xvideos.com/tags/{d}"], ["📺 XNXX", "https://www.xnxx.com/tags/{d}"], ["🐹 xHamster", "https://xhamster.com/search/{q}"], ["🔴 RedTube", "https://www.redtube.com/?search={q}"], ["▶️ YouPorn", "https://www.youporn.com/search/?query={q}"], ["💥 SpankBang", "https://spankbang.com/s/{q}/"], ["🎞 Eporner", "https://www.eporner.com/search/{d}/"], ["🍿 TNAFlix", "https://www.tnaflix.com/search?what={q}"], ["🦖 PornTrex", "https://www.porntrex.com/search/{d}/"], ["🐝 Beeg", "https://beeg.com/tags/{d}"], ["✨ HQPorner", "https://hqporner.com/?q={q}"]];
 var grid=document.getElementById('grid'),count=document.getElementById('count'),empty=document.getElementById('empty');
 function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
@@ -3806,7 +3826,7 @@ function render(list){
     var pb2=document.createElement('div');pb2.className='playbadge';pb2.textContent='▶️ فیلم‌ها';ph.appendChild(pb2);
     var nm=document.createElement('div');nm.className='name';nm.textContent=item.name;
     card.appendChild(ph);card.appendChild(nm);
-    card.onclick=function(){goFilms(item.name);};
+    card.onclick=function(){openFilms(item.name);};
     grid.appendChild(card);
   });
   count.textContent=list.length+' اسم';
@@ -3860,12 +3880,93 @@ function goDelete(name){
     }}catch(e){}
   if(!openBotFilms(url))location.href=url;
 }
+
+var FILMS=null,FILMS_P=null,curName='',curSite='all';
+function loadFilms(){
+  if(FILMS)return Promise.resolve(FILMS);
+  if(!FILMS_P)FILMS_P=fetch('films.json?t='+Math.floor(Date.now()/3600000))
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(d){FILMS=(d&&d.names)||{};return FILMS;});
+  return FILMS_P;
+}
+function openFilms(name){
+  curName=name;curSite='all';
+  document.getElementById('grid').style.display='none';
+  document.getElementById('search').style.display='none';
+  document.getElementById('count').style.display='none';
+  document.getElementById('filmsview').style.display='block';
+  document.getElementById('filmstitle').textContent='🎬 '+name;
+  var msg=document.getElementById('filmsmsg'),fg=document.getElementById('fgrid');
+  fg.innerHTML='';document.getElementById('chips').innerHTML='';
+  msg.style.display='block';msg.textContent='⏳ دارم فیلم‌ها رو میارم…';
+  window.scrollTo(0,0);
+  loadFilms().then(function(all){
+    if(curName!==name)return;
+    var entry=all[name.toLowerCase()];
+    var films=(entry&&entry.films)||[];
+    if(!films.length){
+      msg.innerHTML='❌ فیلمی برای این اسم توی لیست نیست.<br>';
+      var b=document.createElement('button');b.textContent='▶️ فیلم‌ها در ربات';
+      b.onclick=function(){goFilms(name);};msg.appendChild(b);return;
+    }
+    msg.style.display='none';
+    renderChips(films);renderFilms(films);
+  }).catch(function(){
+    if(curName!==name)return;
+    msg.innerHTML='❌ لیست فیلم‌ها نیومد، اینترنت رو چک کن.<br>';
+    var b=document.createElement('button');b.textContent='▶️ فیلم‌ها در ربات';
+    b.onclick=function(){goFilms(name);};msg.appendChild(b);
+  });
+}
+function renderChips(films){
+  var box=document.getElementById('chips');box.innerHTML='';
+  var sites=[['all','همه']],seen={};
+  films.forEach(function(f){if(!seen[f.site]){seen[f.site]=1;sites.push([f.site,f.label||f.site]);}});
+  sites.forEach(function(s){
+    var c=document.createElement('button');c.className='chip'+(curSite===s[0]?' on':'');
+    c.textContent=s[1];
+    c.onclick=function(){curSite=s[0];renderChips(films);renderFilms(films);};
+    box.appendChild(c);
+  });
+}
+function renderFilms(films){
+  var fg=document.getElementById('fgrid');fg.innerHTML='';
+  films.filter(function(f){return curSite==='all'||f.site===curSite;})
+  .forEach(function(f){
+    var card=document.createElement('div');card.className='fcard';
+    var th=document.createElement('div');th.className='fthumb';
+    if(f.thumb){var img=document.createElement('img');img.src=f.thumb;img.loading='lazy';
+      img.referrerPolicy='no-referrer';img.onerror=function(){img.remove();};th.appendChild(img);}
+    var pl=document.createElement('div');pl.className='fplay';pl.textContent='▶️';th.appendChild(pl);
+    if(f.badge){var d=document.createElement('div');d.className='fdur';d.textContent=f.badge;th.appendChild(d);}
+    var t=document.createElement('div');t.className='ftitle';t.textContent=f.title||'';
+    var s=document.createElement('div');s.className='fsite';s.textContent=f.label||f.site;
+    card.appendChild(th);card.appendChild(t);card.appendChild(s);
+    card.onclick=function(){playFilm(f);};
+    fg.appendChild(card);
+  });
+}
+function playFilm(f){
+  var q=new URLSearchParams({site:f.site,id:f.id,title:(f.title||'').slice(0,80),
+    dur:String(f.dur||0),back:'miniapp',name:curName});
+  if(f.thumb)q.set('thumb',f.thumb);
+  location.href='play.html?v=31&'+q.toString();
+}
+function closeFilms(){
+  curName='';
+  document.getElementById('filmsview').style.display='none';
+  document.getElementById('grid').style.display='';
+  document.getElementById('search').style.display='';
+  document.getElementById('count').style.display='';
+  window.scrollTo(0,0);
+}
+document.getElementById('filmsback').onclick=closeFilms;
 function openSheet(name){
   document.getElementById('sheetName').textContent='⭐ '+name;
   var q=encodeURIComponent(name.toLowerCase()).replace(/%20/g,'+'),d=slug(name);
   var pb=document.getElementById('playbtn');
   pb.href='https://t.me/porn_tel_robot?start=play_'+d;
-  pb.onclick=function(ev){ev.preventDefault();goFilms(name);};
+  pb.onclick=function(ev){ev.preventDefault();closeSheet();openFilms(name);};
   document.getElementById('delbtn').onclick=function(){goDelete(name);};
   var box=document.getElementById('sites');box.innerHTML='';
   SITES.forEach(function(s){
@@ -3888,6 +3989,8 @@ document.getElementById('search').addEventListener('input',function(e){
   render(DATA.filter(function(i){return i.name.toLowerCase().indexOf(q)>-1;}));
 });
 render(DATA);
+try{var _nm=new URLSearchParams(location.search).get('name');
+  if(_nm)openFilms(_nm);}catch(e){}
 fetch('extras.json?t='+Date.now()).then(function(r){return r.ok?r.json():[];}).then(function(ex){
   if(!ex||!ex.length)return;
   var have={};DATA.forEach(function(i){have[i.name.toLowerCase()]=i;});
