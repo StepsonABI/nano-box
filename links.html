@@ -3920,7 +3920,7 @@ function openFilms(name){
 }
 function renderChips(films){
   var box=document.getElementById('chips');box.innerHTML='';
-  var sites=[['all','همه']],seen={};
+  var sites=[['all','همه'],['full','🎞 کامل بالای ۲۰ دقیقه']],seen={};
   films.forEach(function(f){if(!seen[f.site]){seen[f.site]=1;sites.push([f.site,f.label||f.site]);}});
   sites.forEach(function(s){
     var c=document.createElement('button');c.className='chip'+(curSite===s[0]?' on':'');
@@ -3932,7 +3932,9 @@ function renderChips(films){
 var filmShown=60;
 function renderFilms(films){
   var fg=document.getElementById('fgrid');fg.innerHTML='';
-  var list=films.filter(function(f){return curSite==='all'||f.site===curSite;});
+  var list=films.filter(function(f){
+    if(curSite==='full')return (f.dur||0)>=1200;
+    return curSite==='all'||f.site===curSite;});
   list.slice(0,filmShown).forEach(function(f){
     var card=document.createElement('div');card.className='fcard';
     var th=document.createElement('div');th.className='fthumb';
@@ -3955,10 +3957,26 @@ function renderFilms(films){
   }
 }
 function playFilm(f){
+  // Own player needs a fresh signed stream URL, which only the bot can
+  // resolve (sites send no CORS headers to this page). In Telegram,
+  // send the film to the bot via sendData (mini app closes) and the bot
+  // replies with the play button: own player + quality menu where the
+  // site allows direct streaming, site player otherwise. Outside
+  // Telegram, fall back to play.html directly.
+  try{var t=window.Telegram&&window.Telegram.WebApp;
+    var inTg=!!(t&&(t.initData||window.TelegramWebviewProxy||
+      (window.external&&'notify' in window.external)||
+      (t.platform&&t.platform!=='unknown')));
+    if(inTg&&t.sendData){
+      t.sendData(JSON.stringify({action:'playfilm',site:f.site,id:f.id,
+        title:(f.title||'').slice(0,80),dur:f.dur||0,
+        thumb:f.thumb||'',name:curName}));
+      return;
+    }}catch(e){}
   var q=new URLSearchParams({site:f.site,id:f.id,title:(f.title||'').slice(0,80),
     dur:String(f.dur||0),back:'miniapp',name:curName});
   if(f.thumb)q.set('thumb',f.thumb);
-  location.href='play.html?v=32&'+q.toString();
+  location.href='play.html?v=33&'+q.toString();
 }
 function closeFilms(){
   curName='';
