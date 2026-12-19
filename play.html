@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- v34: own player first; Eporner always embed (full film); no Referer on ANY request from this page. Eporner serves a
+<!-- v36: qs quality URLs are percent-quoted (signed URLs contain commas;
+     splitting on commas truncated them -> black fallback, 2026-12-19).
+     v34: own player first; Eporner always embed (full film); no Referer on ANY request from this page. Eporner serves a
      ~1 min teaser MP4 when the request carries a github.io Referer
      and the full film with none (verified 2026-12-19: 61s vs 3974s);
      the referrerpolicy attribute on <video> did not stop the Referer
@@ -4004,6 +4006,11 @@ var expectedDur=parseInt(p.get('dur')||'0',10)||0;
 // params -- its embed player serves the full film.
 if(site==='eporner'){hls='';mp4='';}
 document.getElementById('title').textContent=p.get('title')||'';
+// Never a black frame: show the film poster behind video/iframe while
+// loading or if a fallback is slow.
+if(thumb){var _fr=document.getElementById('frame');
+  _fr.style.backgroundImage='url("'+thumb.replace(/"/g,'%22')+'")';
+  _fr.style.backgroundSize='cover';_fr.style.backgroundPosition='center';}
 var vid=document.getElementById('vid');
 var hideTimer=null;
 function embedFsActive(){
@@ -4077,6 +4084,12 @@ function startEmbedFallback(){
   document.getElementById('retry').style.display='none';
   var fr=document.getElementById('player');
   fr.width=1280;fr.height=720;fr.style.display='block';
+  fr.style.opacity='0';fr.style.transition='opacity .3s';
+  document.getElementById('loading').style.display='block';
+  fr.onload=function(){fr.style.opacity='1';
+    document.getElementById('loading').style.display='none';};
+  setTimeout(function(){fr.style.opacity='1';
+    document.getElementById('loading').style.display='none';},8000);
   fr.src=EMBED[site];
   if(document.body.classList.contains('fs')||
      document.body.classList.contains('tgfs'))embedFsWanted=true;
@@ -4089,8 +4102,17 @@ var currentKind='';
 var embedMode=false;
 var nativeAttempts=0,lastRecover=0,nativeStarted=false;
 var qpref='auto';try{qpref=localStorage.getItem('playQuality')||'auto';}catch(e){}
-var mp4qs={};(p.get('qs')||'').split(',').forEach(function(part){
-  var i=part.indexOf(':');if(i>0)mp4qs[part.slice(0,i)]=part.slice(i+1);});
+var mp4qs={};
+(function(){var raw=p.get('qs')||'',m;
+  // New format: each URL percent-quoted, so commas only separate entries.
+  // Old format (buttons already in chat): raw URLs whose secure token
+  // itself contains a comma -- match entries by the next "<height>:http"
+  // boundary instead of splitting on every comma.
+  var re=/(\d+):((?:https?%3A|https?:\/\/)[\s\S]*?)(?=,\d+:(?:https?%3A|https?:\/\/)|$)/g;
+  while((m=re.exec(raw))){var u=m[2];
+    try{u=decodeURIComponent(u);}catch(e){}
+    if(/^https?:\/\//.test(u))mp4qs[m[1]]=u;}
+})();
 var mp4qHeights=Object.keys(mp4qs).map(Number).sort(function(a,b){return b-a;});
 var currentQHeight=0;
 if(mp4qHeights.length){
@@ -4324,6 +4346,12 @@ else{
   embedMode=true;document.body.classList.add('embedmode');
   var fr=document.getElementById('player');fr.style.display='block';
   fr.width=1280;fr.height=720;
+  fr.style.opacity='0';fr.style.transition='opacity .3s';
+  document.getElementById('loading').style.display='block';
+  fr.onload=function(){fr.style.opacity='1';
+    document.getElementById('loading').style.display='none';};
+  setTimeout(function(){fr.style.opacity='1';
+    document.getElementById('loading').style.display='none';},8000);
   if(id&&EMBED[site])fr.src=EMBED[site];
   document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن. دکمه تمام‌صفحه فیلم رو افقی و بزرگ می‌کنه.';
 }
@@ -4457,7 +4485,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=24&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=25&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
