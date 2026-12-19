@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- v31: Eporner always embed (full film); no Referer on ANY request from this page. Eporner serves a
+<!-- v34: own player first; Eporner always embed (full film); no Referer on ANY request from this page. Eporner serves a
      ~1 min teaser MP4 when the request carries a github.io Referer
      and the full film with none (verified 2026-12-19: 61s vs 3974s);
      the referrerpolicy attribute on <video> did not stop the Referer
@@ -3841,9 +3841,11 @@ body.embedrot #exitfs{display:block;top:170px;left:24px;right:auto;
 #seekbar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;gap:2px;
  padding:8px 12px calc(10px + env(safe-area-inset-bottom));direction:ltr;
  background:linear-gradient(transparent,rgba(0,0,0,.85))}
-#prog{width:100%;accent-color:#e91e63;height:28px;min-width:0;margin:0}
+#prog{width:100%;accent-color:#e91e63;height:38px;min-width:0;margin:0;touch-action:pan-x}
+#prog::-webkit-slider-thumb{width:30px;height:30px}
+#prog::-moz-range-thumb{width:30px;height:30px}
 #ctrlrow{display:flex;align-items:center;gap:8px}
-#seekbar button{flex:0 0 auto;width:52px;height:44px;border:none;border-radius:12px;background:rgba(255,255,255,.16);
+#seekbar button{flex:0 0 auto;width:58px;height:54px;border:none;border-radius:12px;background:rgba(255,255,255,.16);
  color:#fff;font-size:15px;cursor:pointer}
 #seekbar button:active{background:#e91e63}
 #time{flex:1 1 auto;font-size:13px;color:#fff;text-align:center;white-space:nowrap}
@@ -3861,12 +3863,13 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
  width:88px;height:88px;border:none;border-radius:50%;background:rgba(233,30,99,.92);color:#fff;
  font-size:38px;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.7);line-height:1}
 #bigplay:active{transform:translate(-50%,-50%) scale(.94)}
-#seekbar #playtoggle{width:48px;font-size:18px;background:#e91e63}
+#seekbar #playtoggle{width:58px;font-size:20px;background:#e91e63}
+#seekbar #fsbtn{width:52px;font-size:20px;background:#e91e63}
 #seekbar #qbtn{width:auto;padding:0 10px;font-size:13px}
 #qmenu{display:none;position:absolute;bottom:112px;right:10px;z-index:25;background:rgba(20,20,28,.96);
  border:1px solid #333;border-radius:14px;padding:8px;min-width:170px;box-shadow:0 4px 24px rgba(0,0,0,.7)}
 #qmenu .qh{color:#9a9aad;font-size:12px;text-align:center;padding:4px 0 8px}
-#qmenu button{display:block;width:100%;padding:11px 12px;border:none;border-radius:10px;background:transparent;
+#qmenu button{display:block;width:100%;padding:15px 14px;border:none;border-radius:10px;background:transparent;
  color:#fff;font-size:15px;cursor:pointer;text-align:right;font-family:inherit}
 #qmenu button.on{background:#e91e63;font-weight:bold}
 #loading{display:none;position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);z-index:14;
@@ -3927,6 +3930,7 @@ body.embedrot #tapshield{display:block;pointer-events:auto}
 <button id="fwd10">10 ⏩</button>
 <div id="time">0:00 / 0:00</div>
 <button id="qbtn">🎚 کیفیت</button>
+<button id="fsbtn" aria-label="تمام‌صفحه">⛶</button>
 </div>
 </div>
 </div>
@@ -4017,7 +4021,7 @@ function showControls(){document.body.classList.remove('hideui');
   if(nativePlaying()||embedFsActive()){
     hideTimer=setTimeout(function(){
       if(nativePlaying()||embedFsActive())
-        document.body.classList.add('hideui');},3000);}}
+        document.body.classList.add('hideui');},6000);}}
 function keepControls(){document.body.classList.remove('hideui');
   if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}}
 function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
@@ -4083,84 +4087,118 @@ function startEmbedFallback(){
 }
 var currentKind='';
 var embedMode=false;
-var steppedDown=false,currentQHeight=0;
-function nextSource(){
-  if(embedMode)return;
-  // Eporner: one automatic quality step-down (720 -> 480) before giving
-  // up on the direct MP4; the signed files are huge and 720p can stall
-  // on mobile data/VPN even though the URL itself is fine.
-  if(site==='eporner'&&!steppedDown&&mp4qHeights.length>1){
-    var lower=mp4qHeights.filter(function(h){return h<currentQHeight;});
-    if(lower.length&&lower[0]>=360){
-      steppedDown=true;currentQHeight=lower[0];mp4=mp4qs[lower[0]];
-      var pos=vid.currentTime||0;
-      vid.src=mp4;
-      vid.addEventListener('loadedmetadata',function once(){
-        vid.removeEventListener('loadedmetadata',once);
-        if(pos>1){try{vid.currentTime=pos;}catch(e){}}tryPlay();});
-      showToast('کیفیت کمتر شد تا سریع‌تر بیاد ⏳');
-      armWatchdog(8000);tryPlay();return;
-    }
-  }
-  // xHamster MP4 first; if it stalls/errors, reload with HLS only.
-  if(currentKind==='mp4'&&hls){
-    var q=new URLSearchParams(location.search);q.delete('mp4');
-    location.replace(location.pathname+'?'+q.toString());return;
-  }
-  startEmbedFallback();
-}
-// Load/stall watchdog: never sit on «در حال بارگذاری…» forever. If no
-// progress (currentTime not advancing and not enough data) within the
-// window, move to the next source / embed fallback. User-paused with
-// metadata loaded is not a stall.
-var watchdogTimer=null;
-function armWatchdog(ms){
-  if(watchdogTimer)clearTimeout(watchdogTimer);
-  var t0=vid.currentTime||0;
-  watchdogTimer=setTimeout(function(){
-    watchdogTimer=null;
-    if(embedMode||vid.ended)return;
-    if(vid.readyState>=3)return;
-    if((vid.currentTime||0)>t0+0.1)return;
-    if(vid.paused&&vid.readyState>=2)return;
-    nextSource();
-  },ms);
-}
+var nativeAttempts=0,lastRecover=0,nativeStarted=false;
 var qpref='auto';try{qpref=localStorage.getItem('playQuality')||'auto';}catch(e){}
-// Eporner signed MP4 quality variants (qs=1080:url,720:url,...).
 var mp4qs={};(p.get('qs')||'').split(',').forEach(function(part){
   var i=part.indexOf(':');if(i>0)mp4qs[part.slice(0,i)]=part.slice(i+1);});
 var mp4qHeights=Object.keys(mp4qs).map(Number).sort(function(a,b){return b-a;});
+var currentQHeight=0;
 if(mp4qHeights.length){
-  // Default cap 720p for a fast start (1080p signed file stalls on
-  // mobile data); a stored higher preference only applies when the user
-  // just picked it in the quality menu (playQExplicit, set in
-  // setQuality before reload). Menu can still raise it any time.
-  var qExplicit=false;
-  try{qExplicit=sessionStorage.getItem('playQExplicit')==='1';
-    sessionStorage.removeItem('playQExplicit');}catch(e){}
-  var want=(qExplicit&&qpref!=='auto'&&qpref!=='mp4')?+qpref:720;
-  if(!qExplicit&&qpref!=='auto'&&qpref!=='mp4'&&+qpref>720)qpref='auto';
-  var pick=mp4qHeights.filter(function(h){return h<=want;})[0]||
-           mp4qHeights[mp4qHeights.length-1];
-  currentQHeight=pick;
-  if(mp4qs[pick])mp4=mp4qs[pick];
+  var pick=mp4qHeights.filter(function(h){return h<=360;})[0]||mp4qHeights[mp4qHeights.length-1];
+  currentQHeight=pick;mp4=mp4qs[pick]||mp4;
 }
 var resumePos=0;try{resumePos=parseFloat(sessionStorage.getItem('playPos')||'0')||0;
   sessionStorage.removeItem('playPos');}catch(e){}
 var hlsObj=null,hlsLevels=[];
+function bufferedEnd(){try{return vid.buffered&&vid.buffered.length?vid.buffered.end(vid.buffered.length-1):0;}catch(e){return 0;}}
+var watchdogTimer=null;
+function armWatchdog(ms){
+  if(watchdogTimer)clearTimeout(watchdogTimer);
+  var t0=vid.currentTime||0,b0=bufferedEnd();
+  watchdogTimer=setTimeout(function(){
+    watchdogTimer=null;
+    if(embedMode||vid.ended||vid.readyState>=3)return;
+    if((vid.currentTime||0)>t0+0.1||bufferedEnd()>b0+0.5)return;
+    if(vid.paused&&vid.readyState>=2)return;
+    recoverNative('stall');
+  },ms||25000);
+}
+function clearWatchdog(){if(watchdogTimer){clearTimeout(watchdogTimer);watchdogTimer=null;}}
+function lowestMp4Height(){return mp4qHeights.length?mp4qHeights[mp4qHeights.length-1]:0;}
+function loadMp4(height,pos){
+  if(!mp4&&!mp4qHeights.length)return false;
+  if(hlsObj){try{hlsObj.destroy();}catch(e){}hlsObj=null;}
+  currentKind='mp4';
+  if(height&&mp4qs[height]){currentQHeight=height;mp4=mp4qs[height];}
+  vid.src=mp4;vid.load();
+  var target=(typeof pos==='number'?pos:(vid.currentTime||resumePos||0));
+  vid.addEventListener('loadedmetadata',function once(){
+    vid.removeEventListener('loadedmetadata',once);
+    if(target>1&&vid.duration&&target<vid.duration-2){try{vid.currentTime=target;}catch(e){}}
+    if(window.tryPlay)tryPlay();});
+  document.getElementById('loading').style.display='block';
+  armWatchdog(25000);if(window.tryPlay)tryPlay();buildQMenu();return true;
+}
+function applyHlsQuality(){
+  if(!hlsObj)return;
+  try{
+    if(qpref==='auto'||qpref==='mp4'){
+      var cap=-1,bh=0;hlsLevels.forEach(function(l){if(l.height&&l.height<=720&&l.height>=bh){bh=l.height;cap=l.idx;}});
+      hlsObj.autoLevelCapping=cap;hlsObj.nextLevel=-1;
+    }else{
+      var best=-1,bh2=0;hlsLevels.forEach(function(l){if(l.height&&l.height<=+qpref&&l.height>=bh2){bh2=l.height;best=l.idx;}});
+      if(best<0&&hlsLevels.length){best=hlsLevels.slice().sort(function(a,b){return a.height-b.height;})[0].idx;}
+      if(best>=0){hlsObj.autoLevelCapping=best;hlsObj.nextLevel=best;}
+    }
+  }catch(e){}
+}
+function loadHls(pos){
+  if(!hls)return false;
+  currentKind='hls';
+  var target=(typeof pos==='number'?pos:(vid.currentTime||resumePos||0));
+  document.getElementById('loading').style.display='block';
+  if(vid.canPlayType('application/vnd.apple.mpegurl')&&!(window.Hls&&Hls.isSupported())){
+    vid.src=hls;vid.load();
+  }else if(window.Hls&&Hls.isSupported()){
+    if(hlsObj){try{hlsObj.destroy();}catch(e){}}
+    var h=new Hls({maxBufferLength:30,capLevelToPlayerSize:false,startLevel:-1,
+      manifestLoadingMaxRetry:4,levelLoadingMaxRetry:4,fragLoadingMaxRetry:6});
+    hlsObj=h;h.loadSource(hls);h.attachMedia(vid);
+    h.on(Hls.Events.MANIFEST_PARSED,function(ev,data){
+      hlsLevels=(data.levels||[]).map(function(l,i){return{height:l.height||0,idx:i};});
+      applyHlsQuality();buildQMenu();
+      if(target>1){try{vid.currentTime=target;}catch(e){}}
+      if(window.tryPlay)tryPlay();});
+    var netRetry=0,medRetry=0;
+    h.on(Hls.Events.ERROR,function(ev,d){if(!d||!d.fatal||embedMode)return;
+      if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<3){netRetry++;try{h.startLoad();}catch(e){}armWatchdog(25000);return;}
+      if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&medRetry<2){medRetry++;try{h.recoverMediaError();}catch(e){}return;}
+      recoverNative('hls-error');});
+  }else return false;
+  armWatchdog(25000);if(window.tryPlay)tryPlay();buildQMenu();return true;
+}
+function recoverNative(reason){
+  if(embedMode)return;
+  var now=Date.now();if(now-lastRecover<3000)return;lastRecover=now;
+  nativeAttempts++;
+  var pos=vid.currentTime||resumePos||0;
+  showToast('در حال درست کردن پخش… ⏳');
+  if(currentKind==='hls'&&nativeAttempts===1&&hlsObj){
+    try{var low=hlsLevels.slice().sort(function(a,b){return a.height-b.height;})[0];
+      if(low){hlsObj.autoLevelCapping=low.idx;hlsObj.nextLevel=low.idx;}
+      hlsObj.startLoad();}catch(e){}
+    armWatchdog(25000);if(window.tryPlay)tryPlay();return;
+  }
+  if(currentKind==='hls'&&mp4){loadMp4(lowestMp4Height(),pos);return;}
+  if(currentKind==='mp4'){
+    var lower=mp4qHeights.filter(function(h){return h<currentQHeight;});
+    if(lower.length){loadMp4(lower[lower.length-1],pos);return;}
+    if(hls&&nativeAttempts<4){loadHls(pos);return;}
+  }
+  if(nativeAttempts<3&&hls){loadHls(pos);return;}
+  startEmbedFallback();
+}
+function nextSource(){recoverNative('next');}
 function qLabel(){return qpref==='auto'?'خودکار':(qpref==='mp4'?'MP4':qpref+'p');}
 function buildQMenu(){
-  var m=document.getElementById('qmenu');var html='<div class="qh">🎚 کیفیت فیلم</div>';
-  var opts=[];
-  if(hls){opts.push(['auto','خودکار (پیشنهادی)']);
-    hlsLevels.slice().sort(function(a,b){return b.height-a.height;}).forEach(function(l){
-      if(l.height)opts.push([String(l.height),l.height+'p']);});}
-  if(mp4qHeights.length){opts.push(['auto','خودکار (720p)']);
-    mp4qHeights.forEach(function(h){opts.push([String(h),h+'p']);});}
-  else if(mp4)opts.push(['mp4',hls?'MP4 (منبع دوم)':'MP4']);
-  if(!opts.length)opts.push(['auto','خودکار']);
-  m.innerHTML=html+opts.map(function(o){
+  var m=document.getElementById('qmenu');if(!m)return;
+  var heights={};
+  hlsLevels.forEach(function(l){if(l.height)heights[l.height]=1;});
+  mp4qHeights.forEach(function(h){heights[h]=1;});
+  var opts=[['auto','خودکار (پیشنهادی)']];
+  Object.keys(heights).map(Number).sort(function(a,b){return b-a;}).forEach(function(h){opts.push([String(h),h+'p']);});
+  if(mp4&&!mp4qHeights.length)opts.push(['mp4','MP4']);
+  m.innerHTML='<div class="qh">🎚 کیفیت فیلم</div>'+opts.map(function(o){
     return '<button data-q="'+o[0]+'" class="'+(qpref===o[0]?'on':'')+'">'+
       (qpref===o[0]?'✓ ':'')+o[1]+'</button>';}).join('');
   Array.prototype.forEach.call(m.querySelectorAll('button'),function(b){
@@ -4170,22 +4208,18 @@ function buildQMenu(){
 function setQuality(q){
   qpref=q;try{localStorage.setItem('playQuality',q);}catch(e){}
   document.getElementById('qmenu').style.display='none';
-  // Height choice applies live via hls.js; source switch reloads and
-  // resumes at the same position.
-  if(hlsObj&&hls&&q!=='mp4'&&currentKind==='hls'){
-    if(q==='auto'){hlsObj.autoLevelCapping=-1;hlsObj.nextLevel=-1;}
-    else{var best=-1,bh=0;hlsLevels.forEach(function(l,i){
-      if(l.height&&l.height<=+q&&l.height>=bh){bh=l.height;best=i;}});
-      if(best>=0){hlsObj.autoLevelCapping=best;hlsObj.nextLevel=best;}}
-    buildQMenu();showControls();return;
+  nativeAttempts=0;
+  if(q==='mp4'){loadMp4(currentQHeight||lowestMp4Height(),vid.currentTime||0);}
+  else if(hls&&(site!=='tnaflix')){
+    if(currentKind==='hls'&&hlsObj){applyHlsQuality();}
+    else loadHls(vid.currentTime||0);
+  }else if(mp4qHeights.length){
+    var h=q==='auto'?720:+q;
+    var pick=mp4qHeights.filter(function(x){return x<=h;})[0]||lowestMp4Height();
+    loadMp4(pick,vid.currentTime||0);
   }
-  try{sessionStorage.setItem('playPos',String(vid.currentTime||0));
-    sessionStorage.setItem('playQExplicit','1');}catch(e){}
-  location.reload();
+  buildQMenu();showControls();
 }
-// hls.js loads async (v33): a blocking CDN script in <head> left a
-// white page when the CDN was slow/blocked. If it does not arrive in
-// 4s, native playback falls back to MP4 / embed instead of hanging.
 var hlsJsReady=new Promise(function(res){
   if(window.Hls){res(true);return;}
   var done=false;function fin(v){if(!done){done=true;res(v);}}
@@ -4194,115 +4228,91 @@ var hlsJsReady=new Promise(function(res){
   sc.onload=function(){fin(!!window.Hls);};
   sc.onerror=function(){fin(false);};
   document.head.appendChild(sc);
-  setTimeout(function(){fin(!!window.Hls);},4000);
+  setTimeout(function(){fin(!!window.Hls);},6000);
 });
 function initNative(){
-  // Eporner signed MP4: github.io Referer gets a short teaser file,
-  // no Referer gets the full film (verified 2026-12-17/19). The page
-  // meta referrer (v30) is what actually suppresses it in Telegram's
-  // WebView; the attribute below is kept as a second layer.
-  if(site==='eporner')vid.setAttribute('referrerpolicy','no-referrer');
+  if(nativeStarted)return;nativeStarted=true;
   vid.style.display='block';
   document.getElementById('seekbar').style.display='flex';
   if(thumb)vid.poster=thumb;
-  buildQMenu();
+  buildQMenu();showControls();
   document.getElementById('qbtn').onclick=function(e){e.stopPropagation();
     var m=document.getElementById('qmenu');
     m.style.display=(m.style.display==='block'?'none':'block');
     if(m.style.display==='block')keepControls();else showControls();};
-  var wantMp4=mp4&&(!hls||qpref==='mp4'||(site==='xhamster'&&qpref==='auto'));
-  if(wantMp4){currentKind='mp4';vid.src=mp4;}
-  else if(hls&&vid.canPlayType('application/vnd.apple.mpegurl')){currentKind='hls';vid.src=hls;}
-  else if(hls&&window.Hls&&Hls.isSupported()){
-    currentKind='hls';var h=new Hls({maxBufferLength:30,capLevelToPlayerSize:qpref==='auto',startLevel:-1});hlsObj=h;
-    h.loadSource(hls);h.attachMedia(vid);
-    h.on(Hls.Events.MANIFEST_PARSED,function(ev,data){
-      // Cap auto quality at 720p: higher levels stall on mobile data and
-      // some masters list AV1 first; h264 <=720p plays everywhere.
-      hlsLevels=(data.levels||[]).map(function(l,i){return{height:l.height||0,idx:i};});
-      buildQMenu();
-      try{if(qpref!=='auto'&&qpref!=='mp4'){
-          var best=-1,bh=0;hlsLevels.forEach(function(l){
-            if(l.height&&l.height<=+qpref&&l.height>=bh){bh=l.height;best=l.idx;}});
-          if(best>=0){h.autoLevelCapping=best;h.currentLevel=best;}
-        }else{var cap=-1;(data.levels||[]).forEach(function(l,i){
-          if(!l.height||l.height<=720)cap=i;});
-          if(cap>=0)h.autoLevelCapping=cap;}}catch(e){}
-      tryPlay();});
-    var netRetry=0,medRetry=0;
-    h.on(Hls.Events.ERROR,function(ev,d){if(!d||!d.fatal)return;
-      if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<2){netRetry++;h.startLoad();return;}
-      if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&medRetry<2){medRetry++;h.recoverMediaError();return;}
-      h.destroy();
-      if(mp4&&vid.src.indexOf(mp4)<0){currentKind='mp4';vid.src=mp4;armWatchdog(8000);tryPlay();}else{nextSource();}});
-  }else if(mp4){currentKind='mp4';vid.src=mp4;}
-  else if(hls){currentKind='hls';vid.src=hls;}
+  document.getElementById('fsbtn').onclick=function(e){e.stopPropagation();goFullscreen();showControls();};
   var bigplay=document.getElementById('bigplay'),playtoggle=document.getElementById('playtoggle');
   function syncPlayUI(){var paused=vid.paused||vid.ended;
     bigplay.style.display=paused?'block':'none';
     playtoggle.textContent=paused?'▶️':'⏸️';
-    if(paused)keepControls();else showControls();}
+    if(paused)keepControls();}
   function tryPlay(){var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){syncPlayUI();});}
   window.tryPlay=tryPlay;
-  function togglePlay(){if(vid.paused||vid.ended){tryPlay();}else{vid.pause();}}
-  bigplay.onclick=function(e){e.stopPropagation();tryPlay();};
+  function togglePlay(){if(vid.paused||vid.ended){tryPlay();}else{vid.pause();}showControls();}
+  bigplay.onclick=function(e){e.stopPropagation();tryPlay();showControls();};
   playtoggle.onclick=function(e){e.stopPropagation();togglePlay();};
   var loading=document.getElementById('loading');
-  ['play','pause','ended'].forEach(function(ev){vid.addEventListener(ev,syncPlayUI);});
-  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();syncPlayUI();armWatchdog(12000);});
+  ['play','pause','ended'].forEach(function(ev){vid.addEventListener(ev,function(){syncPlayUI();if(ev==='play')showControls();});});
+  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();armWatchdog(25000);});
   ['canplay','playing'].forEach(function(ev){vid.addEventListener(ev,function(){
-    if(watchdogTimer){clearTimeout(watchdogTimer);watchdogTimer=null;}
-    loading.style.display='none';syncPlayUI();});});
+    clearWatchdog();loading.style.display='none';syncPlayUI();});});
+  vid.addEventListener('progress',function(){if(vid.readyState>=2)loading.style.display='none';});
   loading.style.display='block';
-  // Initial load watchdog (v28): no canplay/progress in 8s -> quality
-  // step-down (Eporner) or embed fallback, never infinite loading.
-  armWatchdog(8000);
   vid.addEventListener('loadedmetadata',function(){
-    // Teaser guard (v31, all durations): the bot passes the listed duration; if the
-    // stream that actually loaded is a fraction of it (Eporner teaser
-    // file), switch to the site's own embed player, which serves the
-    // full film, instead of playing a 1-minute teaser.
     if(expectedDur>180&&isFinite(vid.duration)&&vid.duration>0&&
        vid.duration<expectedDur*0.5){startEmbedFallback();return;}
-    if(resumePos>1&&vid.duration&&resumePos<vid.duration-2){try{vid.currentTime=resumePos;}catch(e){}}syncPlayUI();tryPlay();});
-  syncPlayUI();tryPlay();
+    if(resumePos>1&&vid.duration&&resumePos<vid.duration-2){try{vid.currentTime=resumePos;}catch(e){}resumePos=0;}
+    syncPlayUI();tryPlay();});
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
-  function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}}
-  document.getElementById('back10').onclick=function(){seek(-10);showControls();};
-  document.getElementById('fwd10').onclick=function(){seek(10);showControls();};
+  function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}
+    showToast((d>0?'⏩ +':'⏪ ')+d+' ثانیه');showControls();}
+  document.getElementById('back10').onclick=function(e){e.stopPropagation();seek(-10);};
+  document.getElementById('fwd10').onclick=function(e){e.stopPropagation();seek(10);};
   vid.addEventListener('timeupdate',function(){
     if(!scrubbing&&vid.duration)prog.value=Math.round(vid.currentTime/vid.duration*1000);
     time.textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);});
-  vid.addEventListener('loadedmetadata',function(){time.textContent=fmt(0)+' / '+fmt(vid.duration);});
+  prog.addEventListener('pointerdown',function(){scrubbing=true;keepControls();});
   prog.addEventListener('input',function(){scrubbing=true;keepControls();
     if(vid.duration)time.textContent=fmt(prog.value/1000*vid.duration)+' / '+fmt(vid.duration);});
   prog.addEventListener('change',function(){scrubbing=false;
     if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;showControls();});
-  vid.addEventListener('error',function(){if(vid.currentTime<1||site==='eporner')nextSource();},true);
+  vid.addEventListener('error',function(){if(!embedMode&&currentKind)recoverNative('video-error');},true);
   var lastTap=0,lastX=0,tapTimer=null;
   vid.addEventListener('click',function(e){
-    if(document.body.classList.contains('hideui')){showControls();lastTap=0;return;}
-    showControls();
     var now=Date.now(),r=vid.getBoundingClientRect();
-    if(now-lastTap<350&&Math.abs(e.clientX-lastX)<90){
+    if(now-lastTap<350){
       if(tapTimer){clearTimeout(tapTimer);tapTimer=null;}
-      seek(e.clientX<r.left+r.width/2?-10:10);lastTap=0;
-    }else{lastTap=now;lastX=e.clientX;
-      tapTimer=setTimeout(function(){tapTimer=null;togglePlay();},320);}
+      seek(e.clientX<r.left+r.width/2?-10:10);lastTap=0;return;
+    }
+    lastTap=now;lastX=e.clientX;
+    tapTimer=setTimeout(function(){tapTimer=null;
+      if(document.body.classList.contains('hideui'))showControls();
+      else if(!vid.paused)document.body.classList.add('hideui');
+      else showControls();},320);
   });
+  // v34: XNXX/XVideos HLS first (adaptive + easy seeking). Wait for
+  // hls.js instead of starting a huge MP4 and falling back after 8s.
+  if(site==='xhamster'&&mp4&&qpref!=='auto'&&qpref!=='mp4'&&hls){loadHls(resumePos);}
+  else if(site==='xhamster'&&mp4){loadMp4(currentQHeight,resumePos);}
+  else if(hls&&qpref!=='mp4'){
+    if(window.Hls||vid.canPlayType('application/vnd.apple.mpegurl'))loadHls(resumePos);
+    else hlsJsReady.then(function(ok){
+      if(embedMode)return;
+      if(ok&&loadHls(resumePos))return;
+      if(mp4)loadMp4(lowestMp4Height(),resumePos);else startEmbedFallback();});
+    armWatchdog(30000);
+  }
+  else if(mp4){loadMp4(currentQHeight,resumePos);}
+  else if(hls){loadHls(resumePos);}
+  syncPlayUI();
 }
-if(hls&&!mp4){hlsJsReady.then(function(){initNative();});}
-else if(hls||mp4){initNative();}
-else if(STREAM_SITES[site]){
-  // v29: bot sent no direct stream (resolve failed) -> site embed
-  // player straight away instead of the error screen.
-  startEmbedFallback();
-}else{
+if(hls||mp4){initNative();}
+else if(STREAM_SITES[site]){startEmbedFallback();}
+else{
   embedMode=true;document.body.classList.add('embedmode');
   var fr=document.getElementById('player');fr.style.display='block';
-  fr.width=1280;fr.height=720; // fixed landscape box for embedrot mode
+  fr.width=1280;fr.height=720;
   if(id&&EMBED[site])fr.src=EMBED[site];
-  else document.getElementById('hint').textContent='❌ لینک فیلم معتبر نیست.';
   document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن. دکمه تمام‌صفحه فیلم رو افقی و بزرگ می‌کنه.';
 }
 function isLandscape(){
@@ -4435,7 +4445,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=22&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=23&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
