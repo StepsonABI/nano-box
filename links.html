@@ -3930,11 +3930,41 @@ function renderChips(films){
   });
 }
 var filmShown=60;
+// v38: films on native-player sites (our own player + quality menu)
+// list first; a scene cross-posted to an iframe site too collapses
+// to the native copy in the all/full views. An explicit site chip
+// still shows that site's own films untouched. JS twin of
+// prefer_native_films in bot.py -- keep the rules in sync.
+var NATIVE_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1};
+function normTitle(t){return (t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function sameFilm(a,b){
+  var na=normTitle(a.title),nb=normTitle(b.title);
+  if(!na||na!==nb||na===normTitle(curName))return false;
+  var words=na.split(' ').length;
+  if(words<3)return false;
+  var da=a.dur||0,db=b.dur||0;
+  if(!da||!db)return words>=5;
+  return Math.abs(da-db)<=Math.max(90,Math.floor(0.05*Math.max(da,db)));
+}
+function preferNative(films){
+  var ordered=films.slice().sort(function(a,b){
+    var an=NATIVE_SITES[a.site]?0:1,bn=NATIVE_SITES[b.site]?0:1;
+    if(an!==bn)return an-bn;
+    return (b.dur||0)-(a.dur||0);});
+  var kept=[],byTitle={};
+  ordered.forEach(function(f){
+    var key=normTitle(f.title),group=byTitle[key]||[];
+    for(var i=0;i<group.length;i++){if(sameFilm(f,group[i]))return;}
+    kept.push(f);group.push(f);byTitle[key]=group;});
+  return kept;
+}
 function renderFilms(films){
   var fg=document.getElementById('fgrid');fg.innerHTML='';
   var list=films.filter(function(f){
     if(curSite==='full')return (f.dur||0)>=1200;
     return curSite==='all'||f.site===curSite;});
+  if(curSite==='all'||curSite==='full')list=preferNative(list);
+  else list=list.slice().sort(function(a,b){return (b.dur||0)-(a.dur||0);});
   list.slice(0,filmShown).forEach(function(f){
     var card=document.createElement('div');card.className='fcard';
     var th=document.createElement('div');th.className='fthumb';
@@ -3976,7 +4006,7 @@ function playFilm(f){
   var q=new URLSearchParams({site:f.site,id:f.id,title:(f.title||'').slice(0,80),
     dur:String(f.dur||0),back:'miniapp',name:curName});
   if(f.thumb)q.set('thumb',f.thumb);
-  location.href='play.html?v=37&'+q.toString();
+  location.href='play.html?v=38&'+q.toString();
 }
 function closeFilms(){
   curName='';
