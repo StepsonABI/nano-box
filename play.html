@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- v37: seeking never falls back to the site player. The 12s stall
+<!-- v38: site-player fullscreen must stay usable (user 2026-12-20
+     04:32: the pink exit button blocks the site player). The tap
+     shield over the iframe centre is gone, the exit button is small
+     and auto-hides after 3s over an embed, and a slim right-edge
+     handle reveals it again; nothing else sits over the iframe.
+     v37: seeking never falls back to the site player. The 12s stall
      watchdog fired while a seek was buffering (720p MP4 range request
      on a slow connection), each seek counted as a failed attempt and
      the attempts were never reset after successful playback, so after
@@ -3868,8 +3873,8 @@ body.embedrot #exitfs{display:block;top:170px;left:24px;right:auto;
 #fs{background:#e91e63;font-weight:bold}
 #close{background:#2c2c38}
 #hint{text-align:center;color:#9a9aad;font-size:13px;line-height:1.8}
-#exitfs{display:none;position:absolute;top:56px;right:10px;z-index:20;padding:10px 14px;border:none;
- border-radius:99px;background:rgba(233,30,99,.95);color:#fff;font-size:14px;font-weight:bold;cursor:pointer;
+#exitfs{display:none;position:absolute;top:56px;right:10px;z-index:20;padding:6px 11px;border:none;
+ border-radius:99px;background:rgba(233,30,99,.88);color:#fff;font-size:12px;font-weight:bold;cursor:pointer;
  box-shadow:0 2px 10px rgba(0,0,0,.6)}
 body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
 #bigplay{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:15;
@@ -3895,12 +3900,13 @@ body.hideui #seekbar,body.hideui #exitfs,body.hideui #qmenu{opacity:0;pointer-ev
    where the exit button sits -- and reveals it again for ~3s. While
    controls are shown it is inert, so the exit button itself stays
    tappable and the embed player's controls are not blocked. */
-#tapzone{display:none;position:fixed;top:40px;right:0;width:88px;height:104px;
- z-index:60;background:transparent!important;border:none;padding:0;cursor:pointer;
+#tapzone{display:none;position:fixed;top:72px;right:0;width:26px;height:76px;
+ z-index:60;background:transparent;border:none;padding:0;cursor:pointer;
  appearance:none;-webkit-appearance:none;outline:none;color:transparent;
- -webkit-tap-highlight-color:transparent}
+ -webkit-tap-highlight-color:transparent;font-size:13px;line-height:76px;text-align:center}
 body.embedmode.fs #tapzone,body.embedmode.tgfs #tapzone{display:block;pointer-events:none}
-body.hideui.embedmode.fs #tapzone,body.hideui.embedmode.tgfs #tapzone{pointer-events:auto}
+body.hideui.embedmode.fs #tapzone,body.hideui.embedmode.tgfs #tapzone{pointer-events:auto;
+ background:rgba(233,30,99,.55);color:#fff;border-radius:10px 0 0 10px}
 body.hideui{cursor:none}
 /* Tap shield (embed rotated fullscreen only, v24): the user does not
    want tapping the Pornhub screen to pause the film. This transparent
@@ -3918,7 +3924,10 @@ body.hideui{cursor:none}
  z-index:18;background:transparent!important;border:none;padding:0;cursor:pointer;
  appearance:none;-webkit-appearance:none;outline:none;color:transparent;
  -webkit-tap-highlight-color:transparent;touch-action:manipulation;pointer-events:none}
-body.embedrot #tapshield{display:block;pointer-events:auto}
+/* v38: shield removed -- it swallowed centre taps meant for the
+   site player (play/pause/quality). It must never come back over
+   the iframe; the exit button + edge handle are the only overlays. */
+body.embedrot #tapshield{display:none;pointer-events:none}
 #err{display:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-size:16px;text-align:center;background:rgba(0,0,0,.65);padding:14px 18px;border-radius:14px;line-height:1.9;width:min(88%,420px)}
 </style>
 </head>
@@ -3948,7 +3957,7 @@ body.embedrot #tapshield{display:block;pointer-events:auto}
 </div>
 </div>
 </div>
-<div id="tapzone" role="button" aria-label="نمایش دکمه خروج از تمام‌صفحه"></div>
+<div id="tapzone" role="button" aria-label="نمایش دکمه خروج از تمام‌صفحه">⛶</div>
 <div id="bar">
 <div id="title"></div>
 <button id="fs">⛶ تمام‌صفحه</button>
@@ -4037,9 +4046,13 @@ function showControls(){document.body.classList.remove('hideui');
   // is invisible to us, so fullscreen alone drives its timer; the
   // corner tap zone reveals the button again.
   if(nativePlaying()||embedFsActive()){
+    // v38: over a site player the exit button gets out of the way
+    // fast (3s) and only the slim edge handle remains; native
+    // controls keep their 6s.
+    var delay=nativePlaying()?6000:3000;
     hideTimer=setTimeout(function(){
       if(nativePlaying()||embedFsActive())
-        document.body.classList.add('hideui');},6000);}}
+        document.body.classList.add('hideui');},delay);}}
 function keepControls(){document.body.classList.remove('hideui');
   if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}}
 function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
@@ -4113,7 +4126,8 @@ function startEmbedFallback(){
   if(document.body.classList.contains('fs')||
      document.body.classList.contains('tgfs'))embedFsWanted=true;
   document.getElementById('hint').textContent=
-    '▶️ پخش مستقیم نشد، پلیر خود سایت اومد. روی فیلم بزن تا پخش بشه.';
+    '▶️ پخش مستقیم نشد، پلیر خود سایت اومد. روی فیلم بزن تا پخش بشه. '+
+    'دکمه خروج خودش پنهان میشه؛ لبه راست صفحه رو بزن تا برگرده.';
   showToast('پخش مستقیم نشد، پلیر سایت اومد ▶️');
   updateRotation();showControls();
 }
@@ -4519,7 +4533,13 @@ else{
   setTimeout(function(){fr.style.opacity='1';
     document.getElementById('loading').style.display='none';},8000);
   if(id&&EMBED[site])fr.src=EMBED[site];
-  document.getElementById('hint').textContent='▶️ روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها دیگه گوگل/مرورگر باز نمی‌کنن. اگه بار اول پخش نشد یه بار دیگه بزن. دکمه تمام‌صفحه فیلم رو افقی و بزرگ می‌کنه.';
+  var SITE_NAMES={pornhub:'Pornhub',redtube:'RedTube',youporn:'YouPorn',
+    eporner:'Eporner',porntrex:'PornTrex',drtuber:'DrTuber',
+    xvideos:'XVideos',xnxx:'XNXX',xhamster:'xHamster',tnaflix:'TNAFlix'};
+  document.getElementById('hint').textContent='▶️ این فیلم از '+(SITE_NAMES[site]||site)+
+    ' هست و با پلیر خود سایت داخل تلگرام پخش میشه؛ کیفیت رو داخل همون پلیر تنظیم کن. '+
+    'روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها گوگل/مرورگر باز نمی‌کنن. '+
+    'دکمه خروج از تمام‌صفحه خودش پنهان میشه؛ برای برگشتنش لبه راست صفحه رو بزن.';
 }
 function isLandscape(){
   try{if(screen.orientation&&screen.orientation.type)
@@ -4624,11 +4644,10 @@ document.getElementById('tapzone').onclick=function(e){
 // swallow the tap so the site player does not pause, and reveal the
 // exit button / reset its auto-hide timer instead. pointerdown is
 // enough; click is also swallowed so double-taps do nothing.
-var tapshield=document.getElementById('tapshield');
-tapshield.addEventListener('pointerdown',function(e){
-  e.preventDefault();e.stopPropagation();showControls();});
-tapshield.addEventListener('click',function(e){
-  e.preventDefault();e.stopPropagation();});
+// v38: no tap shield handlers -- taps over the iframe belong to the
+// site player. The tapshield element stays in the DOM inert
+// (display:none, pointer-events:none) only so old cached CSS/JS
+// mixes cannot resurrect it.
 function exitFullscreenAll(){
   embedFsWanted=false;keepControls();
   document.body.classList.remove('fs');document.body.classList.remove('rot');
@@ -4651,7 +4670,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=26&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=27&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
