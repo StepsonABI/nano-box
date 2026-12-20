@@ -4033,6 +4033,67 @@ if(thumb){var _fr=document.getElementById('frame');
   _fr.style.backgroundSize='cover';_fr.style.backgroundPosition='center';}
 var vid=document.getElementById('vid');
 var hideTimer=null;
+// v39 loading-pill manager (2026-12-20: «در حال بارگذاری» appeared by
+// itself while the film was playing). Root cause: 'waiting'/'stalled'
+// (routine HLS fragment loads on XVideos) showed the pill instantly,
+// and only 'playing' hid it -- which never refires when playback never
+// actually paused, so the pill stuck over a playing film. Now the pill
+// is debounced and playhead-checked: it shows only when currentTime is
+// genuinely frozen, and hides on ANY progress (playing / advancing
+// timeupdate / canplay / seeked / periodic check), whichever is first.
+var pillTimer=null,pillWatch=null,pillKind='',pillPos=0,pillSchedPos=0;
+var lastTuPos=-1;
+function pillEl(){return document.getElementById('loading');}
+function pillVisible(){return pillEl().style.display==='block';}
+function hidePill(){
+  if(pillTimer){clearTimeout(pillTimer);pillTimer=null;}
+  if(pillWatch){clearTimeout(pillWatch);pillWatch=null;}
+  pillKind='';var el=pillEl();el.style.display='none';
+  el.textContent='⏳ در حال بارگذاری…';}
+function pillWatchTick(){
+  pillWatch=null;
+  if(!pillVisible()||pillKind!=='loading')return;
+  // Playhead moved since the pill appeared = film is playing; the
+  // pill must go even if no 'playing' event ever fires again.
+  if((vid.currentTime||0)>pillPos+0.3){hidePill();return;}
+  if(vid.paused&&typeof everPlayed!=='undefined'&&everPlayed&&
+     !(typeof seekingNow!=='undefined'&&seekingNow)){hidePill();return;}
+  pillWatch=setTimeout(pillWatchTick,500);}
+function showPillNow(kind){
+  if(pillTimer){clearTimeout(pillTimer);pillTimer=null;}
+  pillKind=kind||'loading';pillPos=vid.currentTime||0;
+  var el=pillEl();el.textContent='⏳ در حال بارگذاری…';
+  el.style.display='block';
+  if(pillKind==='loading'){
+    if(pillWatch)clearTimeout(pillWatch);
+    pillWatch=setTimeout(pillWatchTick,500);}}
+function schedulePill(delay,kind){
+  // Already showing the loading pill: nothing to do. A toast showing
+  // instead keeps its own timer, which re-checks for a genuine stall.
+  if(pillVisible())return;
+  if(pillTimer)return; // earliest deadline wins (seek 800ms < stall 2.8s)
+  pillSchedPos=vid.currentTime||0;
+  pillTimer=setTimeout(function(){
+    pillTimer=null;
+    if(typeof embedMode!=='undefined'&&embedMode)return;
+    if(vid.ended)return;
+    // Playhead advanced during the debounce: playback never stopped
+    // (brief HLS fragment wait) -- no pill.
+    var _adv=(vid.currentTime||0)-pillSchedPos;
+    if(_adv>0.3&&_adv<5&&vid.readyState>=2&&
+       !(typeof seekingNow!=='undefined'&&seekingNow))return;
+    // Enough data to play and not seeking: not a stall.
+    if(vid.readyState>=3&&!(typeof seekingNow!=='undefined'&&seekingNow)&&
+       typeof everPlayed!=='undefined'&&everPlayed)return;
+    // User paused on purpose after playback started: no pill.
+    if(vid.paused&&typeof everPlayed!=='undefined'&&everPlayed&&
+       !(typeof seekingNow!=='undefined'&&seekingNow))return;
+    showPillNow(kind||'loading');
+  },delay||800);}
+function pillProgress(){
+  // Advancing playhead cancels a pending pill and hides a shown one.
+  if(pillTimer){clearTimeout(pillTimer);pillTimer=null;}
+  if(pillKind==='loading')hidePill();}
 function embedFsActive(){
   return typeof embedMode!=='undefined'&&embedMode&&
     (embedFsWanted||document.body.classList.contains('fs')||
@@ -4077,7 +4138,7 @@ function showRetry(){
   try{var _pos=(typeof seekTarget==='number'&&seekTarget>1)?seekTarget:(vid.currentTime||0);
     if(_pos>1)sessionStorage.setItem('playPos',String(_pos));}catch(e){}
   try{vid.pause();}catch(e){}
-  document.getElementById('loading').style.display='none';
+  hidePill();
   document.getElementById('bigplay').style.display='none';
   document.getElementById('err').style.display='block';
   document.getElementById('retry').style.display='block';
@@ -4085,10 +4146,22 @@ function showRetry(){
 }
 document.getElementById('retry').onclick=function(){location.reload();};
 function showToast(msg){
-  var el=document.getElementById('loading');
-  el.textContent=msg;el.style.display='block';
-  setTimeout(function(){if(embedMode||vid.readyState>=3)el.style.display='none';
-    el.textContent='⏳ در حال بارگذاری…';},3500);
+  // Toasts share the pill element. v39: a toast ALWAYS clears after
+  // 3.5s (before, readyState<3 left it stuck as a fake loading pill
+  // over a playing film); if a genuine stall/seek is still in
+  // progress afterwards, the loading pill comes back via schedulePill.
+  if(pillTimer){clearTimeout(pillTimer);pillTimer=null;}
+  if(pillWatch){clearTimeout(pillWatch);pillWatch=null;}
+  pillKind='toast';
+  var el=pillEl();el.textContent=msg;el.style.display='block';
+  setTimeout(function(){
+    if(pillKind!=='toast')return;
+    hidePill();
+    if(!embedMode&&!vid.ended&&!vid.paused&&vid.readyState<3&&
+       ((typeof seekingNow!=='undefined'&&seekingNow)||
+        (typeof everPlayed!=='undefined'&&!everPlayed)))
+      schedulePill(600,'loading');
+  },3500);
 }
 // v28: direct stream stuck/erroring on the phone (signed MP4 is a huge
 // file; slow VPN/mobile data or a referer quirk in the WebView can leave
@@ -4117,11 +4190,10 @@ function startEmbedFallback(){
   var fr=document.getElementById('player');
   fr.width=1280;fr.height=720;fr.style.display='block';
   fr.style.opacity='0';fr.style.transition='opacity .3s';
-  document.getElementById('loading').style.display='block';
-  fr.onload=function(){fr.style.opacity='1';
-    document.getElementById('loading').style.display='none';};
+  showPillNow('embed');
+  fr.onload=function(){fr.style.opacity='1';hidePill();};
   setTimeout(function(){fr.style.opacity='1';
-    document.getElementById('loading').style.display='none';},8000);
+    if(pillKind==='embed')hidePill();},8000);
   fr.src=EMBED[site];
   if(document.body.classList.contains('fs')||
      document.body.classList.contains('tgfs'))embedFsWanted=true;
@@ -4208,7 +4280,7 @@ function loadMp4(height,pos){
     vid.removeEventListener('loadedmetadata',once);
     if(target>1&&vid.duration&&target<vid.duration-2){try{vid.currentTime=target;}catch(e){}}
     if(window.tryPlay)tryPlay();});
-  document.getElementById('loading').style.display='block';
+  schedulePill(800,'loading');
   armWatchdog(everPlayed||target>1?25000:12000);
   if(window.tryPlay)tryPlay();buildQMenu();return true;
 }
@@ -4230,7 +4302,7 @@ function loadHls(pos){
   currentKind='hls';
   var target=(typeof pos==='number'?pos:(vid.currentTime||resumePos||0));
   if(target>1){seekTarget=target;graceUntil=Math.max(graceUntil,Date.now()+20000);}
-  document.getElementById('loading').style.display='block';
+  schedulePill(800,'loading');
   if(vid.canPlayType('application/vnd.apple.mpegurl')&&!(window.Hls&&Hls.isSupported())){
     vid.src=hls;vid.load();
   }else if(window.Hls&&Hls.isSupported()){
@@ -4410,40 +4482,48 @@ function initNative(){
     if(vid.readyState<2&&!everPlayed){try{vid.load();}catch(err){}}
     tryPlay();armWatchdog(everPlayed?25000:12000);showControls();};
   playtoggle.onclick=function(e){e.stopPropagation();togglePlay();};
-  var loading=document.getElementById('loading');
-  ['play','pause','ended'].forEach(function(ev){vid.addEventListener(ev,function(){syncPlayUI();if(ev==='play')showControls();});});
+  ['play','pause','ended'].forEach(function(ev){vid.addEventListener(ev,function(){syncPlayUI();if(ev==='play')showControls();
+    if(ev!=='play')hidePill();});});
   // v37 seek lifecycle: seeking pauses the stall watchdog for a
   // generous grace window (40s from seek start, 35s after seeked);
   // buffering at the new position is normal, not a dead stream.
   vid.addEventListener('seeking',function(){
     seekingNow=true;seekTarget=vid.currentTime||seekTarget;
     graceUntil=Date.now()+40000;
-    loading.style.display='block';keepControls();
+    schedulePill(800,'loading');showControls();
     armWatchdog(41000);});
   vid.addEventListener('seeked',function(){
     seekingNow=false;seekTarget=vid.currentTime||seekTarget;
     graceUntil=Date.now()+35000;
-    if(vid.readyState<3&&!vid.paused){loading.style.display='block';
+    hidePill();
+    if(vid.readyState<3&&!vid.paused){schedulePill(1200,'loading');
       armWatchdog(36000);}
-    else if(!vid.paused){loading.style.display='none';clearWatchdog();}});
-  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();
+    else if(!vid.paused){clearWatchdog();}});
+  vid.addEventListener('waiting',function(){
+    // v39: mid-playback waits are usually brief HLS fragment loads;
+    // only a playhead frozen past the debounce earns the pill.
+    // Initial load / seek buffering show it sooner.
+    schedulePill(seekingNow||!everPlayed?800:2800,'loading');
     // Inside seek grace: wait it out. Mid-playback stall: 20s of true
     // no-progress before gentle in-player recovery. Initial load: 12s.
     if(inSeekGrace())armWatchdog(Math.max(5000,graceUntil-Date.now()+1000));
     else armWatchdog(everPlayed?20000:12000);});
-  vid.addEventListener('stalled',function(){loading.style.display='block';
+  vid.addEventListener('stalled',function(){
+    schedulePill(seekingNow||!everPlayed?800:2800,'loading');
     if(inSeekGrace())armWatchdog(Math.max(5000,graceUntil-Date.now()+1000));
     else armWatchdog(everPlayed?20000:12000);});
   vid.addEventListener('canplay',function(){
-    if(!seekingNow){clearWatchdog();loading.style.display='none';}
+    hidePill();
+    if(!seekingNow)clearWatchdog();
     syncPlayUI();});
   vid.addEventListener('playing',function(){
     // Real playback: lock out the site-player fallback forever and
     // reset the recovery ladder, so later seeks start from zero.
     everPlayed=true;nativeAttempts=0;seekingNow=false;graceUntil=0;
-    clearWatchdog();loading.style.display='none';syncPlayUI();showControls();});
-  vid.addEventListener('progress',function(){if(vid.readyState>=2)loading.style.display='none';});
-  loading.style.display='block';
+    clearWatchdog();hidePill();syncPlayUI();showControls();});
+  vid.addEventListener('progress',function(){
+    if(vid.readyState>=3)hidePill();});
+  schedulePill(800,'loading');
   if(expectedDur)document.getElementById('time').textContent='0:00 / '+fmt(expectedDur);
   vid.addEventListener('loadedmetadata',function(){
     if(expectedDur>180&&isFinite(vid.duration)&&vid.duration>0&&
@@ -4458,7 +4538,7 @@ function initNative(){
     // Mark the seek before touching currentTime so no watchdog can
     // fire in between; the seeking/seeked handlers extend the grace.
     seekingNow=true;seekTarget=t;graceUntil=Date.now()+40000;
-    clearWatchdog();loading.style.display='block';keepControls();
+    clearWatchdog();schedulePill(800,'loading');showControls();
     try{vid.currentTime=t;}catch(e){}
     armWatchdog(41000);
     if(!vid.paused&&window.tryPlay)tryPlay();}
@@ -4469,6 +4549,13 @@ function initNative(){
   document.getElementById('back10').onclick=function(e){e.stopPropagation();seek(-10);};
   document.getElementById('fwd10').onclick=function(e){e.stopPropagation();seek(10);};
   vid.addEventListener('timeupdate',function(){
+    // v39: an advancing playhead proves playback -- cancel/hide the
+    // pill even if 'playing' never refires. A seek jump (large delta
+    // or seekingNow) does not count.
+    var _ct=vid.currentTime||0;
+    if(lastTuPos>=0&&_ct>lastTuPos+0.05&&_ct<lastTuPos+5&&!seekingNow)
+      pillProgress();
+    lastTuPos=_ct;
     if(!scrubbing&&vid.duration)prog.value=Math.round(vid.currentTime/vid.duration*1000);
     if(!scrubbing)time.textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);});
   // v37 debounced scrubbing: dragging only updates the time label;
@@ -4527,11 +4614,10 @@ else{
   var fr=document.getElementById('player');fr.style.display='block';
   fr.width=1280;fr.height=720;
   fr.style.opacity='0';fr.style.transition='opacity .3s';
-  document.getElementById('loading').style.display='block';
-  fr.onload=function(){fr.style.opacity='1';
-    document.getElementById('loading').style.display='none';};
+  showPillNow('embed');
+  fr.onload=function(){fr.style.opacity='1';hidePill();};
   setTimeout(function(){fr.style.opacity='1';
-    document.getElementById('loading').style.display='none';},8000);
+    if(pillKind==='embed')hidePill();},8000);
   if(id&&EMBED[site])fr.src=EMBED[site];
   var SITE_NAMES={pornhub:'Pornhub',redtube:'RedTube',youporn:'YouPorn',
     eporner:'Eporner',porntrex:'PornTrex',drtuber:'DrTuber',
@@ -4670,7 +4756,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=27&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=28&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
