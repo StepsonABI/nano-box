@@ -3,7 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- v36: qs quality URLs are percent-quoted (signed URLs contain commas;
+<!-- v37: seeking never falls back to the site player. The 12s stall
+     watchdog fired while a seek was buffering (720p MP4 range request
+     on a slow connection), each seek counted as a failed attempt and
+     the attempts were never reset after successful playback, so after
+     a few seeks recoverNative escalated to the site embed (user
+     screenshots 2026-12-20 04:12: seek to 11:57/48:11, loading pill,
+     then site player). Now: watchdogs pause during seeking + 35s
+     grace after seeked, attempts reset on playing, recovery stays
+     inside this player (retry same source at same position, drop
+     quality step by step, alternate HLS/MP4), and the site embed is
+     only for a stream that never started playing at all.
+     v36: qs quality URLs are percent-quoted (signed URLs contain commas;
      splitting on commas truncated them -> black fallback, 2026-12-19).
      v34: own player first; Eporner always embed (full film); no Referer on ANY request from this page. Eporner serves a
      ~1 min teaser MP4 when the request carries a github.io Referer
@@ -4048,6 +4059,10 @@ var EMBED={
 var STREAM_SITES={xvideos:1,xnxx:1,tnaflix:1,xhamster:1};
 function showRetry(){
   keepControls();
+  // Save the position so the retry reload resumes where the film was,
+  // not from 0:00 (resumePos is read back on load).
+  try{var _pos=(typeof seekTarget==='number'&&seekTarget>1)?seekTarget:(vid.currentTime||0);
+    if(_pos>1)sessionStorage.setItem('playPos',String(_pos));}catch(e){}
   try{vid.pause();}catch(e){}
   document.getElementById('loading').style.display='none';
   document.getElementById('bigplay').style.display='none';
@@ -4072,6 +4087,10 @@ function showToast(msg){
 // old code showed only the error screen; its embed may gate behind a
 // tap, but that beats a dead end.
 function startEmbedFallback(){
+  // v37 hard rule: once the film has actually played in our player,
+  // NEVER hand over to the site player (seeking/stalling included).
+  // The embed is only for a direct stream that never started at all.
+  if(typeof everPlayed!=='undefined'&&everPlayed){showRetry();return;}
   if(embedMode||!id||!EMBED[site]){showRetry();return;}
   embedMode=true;document.body.classList.add('embedmode');
   document.body.classList.remove('rot');
@@ -4101,6 +4120,11 @@ function startEmbedFallback(){
 var currentKind='';
 var embedMode=false;
 var nativeAttempts=0,lastRecover=0,nativeStarted=false;
+// v37 seek state: everPlayed locks out the site-player fallback for
+// good; seekingNow/seekTarget/graceUntil keep the stall watchdog from
+// counting normal seek buffering as a dead stream.
+var everPlayed=false,seekingNow=false,seekTarget=null,graceUntil=0;
+function inSeekGrace(){return Date.now()<graceUntil;}
 var qpref='auto';try{qpref=localStorage.getItem('playQuality')||'auto';}catch(e){}
 var mp4qs={};
 (function(){var raw=p.get('qs')||'',m;
@@ -4122,16 +4146,36 @@ if(mp4qHeights.length){
 var resumePos=0;try{resumePos=parseFloat(sessionStorage.getItem('playPos')||'0')||0;
   sessionStorage.removeItem('playPos');}catch(e){}
 var hlsObj=null,hlsLevels=[];
-function bufferedEnd(){try{return vid.buffered&&vid.buffered.length?vid.buffered.end(vid.buffered.length-1):0;}catch(e){return 0;}}
+function bufferedEnd(){
+  // End of the buffered range around the playhead (after a seek there
+  // can be an old range behind and a new one at the target; the last
+  // range overall is not the one that matters).
+  try{var b=vid.buffered,t=vid.currentTime||0;
+    if(!b||!b.length)return 0;
+    for(var i=0;i<b.length;i++){if(t>=b.start(i)-1&&t<=b.end(i)+1)return b.end(i);}
+    return b.end(b.length-1);}catch(e){return 0;}}
 var watchdogTimer=null;
 function armWatchdog(ms){
   if(watchdogTimer)clearTimeout(watchdogTimer);
   var t0=vid.currentTime||0,b0=bufferedEnd();
   watchdogTimer=setTimeout(function(){
     watchdogTimer=null;
-    if(embedMode||vid.ended||vid.readyState>=3)return;
-    if((vid.currentTime||0)>t0+0.1||bufferedEnd()>b0+0.5)return;
-    if(vid.paused&&vid.readyState>=2)return;
+    if(embedMode||vid.ended)return;
+    // User paused on purpose (or autoplay blocked before first play,
+    // waiting for the big-play tap): not a stall, never recover.
+    if(vid.paused&&!seekingNow&&(everPlayed||vid.readyState>=2))return;
+    // Still making progress (playhead moving or buffer growing):
+    // keep watching, however slow the connection is.
+    if((vid.currentTime||0)>t0+0.1||bufferedEnd()>b0+0.5){
+      if(vid.readyState<3||vid.paused)armWatchdog(12000);
+      return;}
+    if(!vid.paused&&vid.readyState>=3)return;
+    // v37: a seek buffering at the new position is NOT a dead stream.
+    // Wait out the whole grace window (seeking + 35s after seeked)
+    // before counting a stall; progress above re-arms indefinitely.
+    if(inSeekGrace()){
+      armWatchdog(Math.max(5000,graceUntil-Date.now()+1000));
+      return;}
     recoverNative('stall');
   },ms||25000);
 }
@@ -4142,14 +4186,17 @@ function loadMp4(height,pos){
   if(hlsObj){try{hlsObj.destroy();}catch(e){}hlsObj=null;}
   currentKind='mp4';
   if(height&&mp4qs[height]){currentQHeight=height;mp4=mp4qs[height];}
-  vid.src=mp4;vid.load();
+  // Capture the position BEFORE vid.load() resets currentTime to 0.
   var target=(typeof pos==='number'?pos:(vid.currentTime||resumePos||0));
+  if(target>1){seekTarget=target;graceUntil=Math.max(graceUntil,Date.now()+20000);}
+  vid.src=mp4;vid.load();
   vid.addEventListener('loadedmetadata',function once(){
     vid.removeEventListener('loadedmetadata',once);
     if(target>1&&vid.duration&&target<vid.duration-2){try{vid.currentTime=target;}catch(e){}}
     if(window.tryPlay)tryPlay();});
   document.getElementById('loading').style.display='block';
-  armWatchdog(12000);if(window.tryPlay)tryPlay();buildQMenu();return true;
+  armWatchdog(everPlayed||target>1?25000:12000);
+  if(window.tryPlay)tryPlay();buildQMenu();return true;
 }
 function applyHlsQuality(){
   if(!hlsObj)return;
@@ -4168,6 +4215,7 @@ function loadHls(pos){
   if(!hls)return false;
   currentKind='hls';
   var target=(typeof pos==='number'?pos:(vid.currentTime||resumePos||0));
+  if(target>1){seekTarget=target;graceUntil=Math.max(graceUntil,Date.now()+20000);}
   document.getElementById('loading').style.display='block';
   if(vid.canPlayType('application/vnd.apple.mpegurl')&&!(window.Hls&&Hls.isSupported())){
     vid.src=hls;vid.load();
@@ -4183,32 +4231,93 @@ function loadHls(pos){
       if(window.tryPlay)tryPlay();});
     var netRetry=0,medRetry=0;
     h.on(Hls.Events.ERROR,function(ev,d){if(!d||!d.fatal||embedMode)return;
-      if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<3){netRetry++;try{h.startLoad();}catch(e){}armWatchdog(12000);return;}
+      if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetry<3){netRetry++;try{h.startLoad();}catch(e){}armWatchdog(everPlayed?25000:12000);return;}
       if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&medRetry<2){medRetry++;try{h.recoverMediaError();}catch(e){}return;}
       recoverNative('hls-error');});
   }else return false;
-  armWatchdog(12000);if(window.tryPlay)tryPlay();buildQMenu();return true;
+  armWatchdog(everPlayed||target>1?25000:12000);
+  if(window.tryPlay)tryPlay();buildQMenu();return true;
 }
+function capHls(maxH){
+  if(!hlsObj||!hlsLevels.length)return false;
+  var cands=hlsLevels.filter(function(l){return l.height&&l.height<=maxH;})
+    .sort(function(a,b){return b.height-a.height;});
+  var pick=cands[0]||hlsLevels.slice().sort(function(a,b){return a.height-b.height;})[0];
+  if(!pick)return false;
+  try{hlsObj.autoLevelCapping=pick.idx;hlsObj.nextLevel=pick.idx;
+    hlsObj.startLoad();}catch(e){return false;}
+  return true;
+}
+function mp4HeightAtMost(maxH){
+  var c=mp4qHeights.filter(function(h){return h<=maxH;});
+  return c.length?c[0]:lowestMp4Height();
+}
+// v37 in-player recovery ladder. After successful playback this NEVER
+// ends in the site embed: retry the same source at the same position,
+// then drop quality step by step (720->480->360...), then alternate
+// HLS<->MP4 preserving position, and only then show our own retry
+// button (position saved). The site embed remains only for a stream
+// that never started playing at all. nativeAttempts resets on every
+// 'playing' event, so separate seeks never accumulate into a fallback.
 function recoverNative(reason){
   if(embedMode)return;
+  // A stall report inside the seek grace window is just buffering.
+  if(reason==='stall'&&inSeekGrace()){
+    armWatchdog(Math.max(5000,graceUntil-Date.now()+1000));return;}
   var now=Date.now();if(now-lastRecover<3000)return;lastRecover=now;
   nativeAttempts++;
-  var pos=vid.currentTime||resumePos||0;
+  var pos=(seekingNow&&typeof seekTarget==='number'&&seekTarget>0)
+    ?seekTarget:(vid.currentTime||resumePos||0);
+  if(pos>1){seekTarget=pos;graceUntil=now+20000;}
   showToast('در حال درست کردن پخش… ⏳');
-  if(currentKind==='hls'&&nativeAttempts===1&&hlsObj){
-    try{var low=hlsLevels.slice().sort(function(a,b){return a.height-b.height;})[0];
-      if(low){hlsObj.autoLevelCapping=low.idx;hlsObj.nextLevel=low.idx;}
-      hlsObj.startLoad();}catch(e){}
-    armWatchdog(12000);if(window.tryPlay)tryPlay();return;
+  // Never started + already retried: site embed is the last resort.
+  if(!everPlayed&&nativeAttempts>=3){startEmbedFallback();return;}
+  if(nativeAttempts===1){
+    // Retry the SAME source at the SAME position first.
+    if(currentKind==='hls'&&hlsObj){
+      try{hlsObj.startLoad();}catch(e){}
+      armWatchdog(everPlayed?25000:12000);
+      if(window.tryPlay)tryPlay();return;}
+    if(currentKind==='mp4'&&mp4){loadMp4(currentQHeight,pos);return;}
+    if(hls){loadHls(pos);return;}
+    if(mp4){loadMp4(currentQHeight,pos);return;}
   }
-  if(currentKind==='hls'&&mp4){loadMp4(lowestMp4Height(),pos);return;}
-  if(currentKind==='mp4'){
-    var lower=mp4qHeights.filter(function(h){return h<currentQHeight;});
-    if(lower.length){loadMp4(lower[lower.length-1],pos);return;}
-    if(hls&&nativeAttempts<4){loadHls(pos);return;}
+  if(nativeAttempts===2){
+    // Drop quality one step (720->480 class), same position.
+    if(currentKind==='hls'&&capHls(480)){
+      armWatchdog(25000);if(window.tryPlay)tryPlay();return;}
+    if(currentKind==='mp4'){
+      var lower=mp4qHeights.filter(function(h){return h<currentQHeight;});
+      if(lower.length){loadMp4(lower[0],pos);return;}
+      if(hls){loadHls(pos);return;}}
+    if(mp4){loadMp4(mp4HeightAtMost(480),pos);return;}
+    if(hls){loadHls(pos);return;}
   }
-  if(nativeAttempts<3&&hls){loadHls(pos);return;}
-  startEmbedFallback();
+  if(nativeAttempts===3){
+    // Drop further (360/lowest) or alternate the native source.
+    if(currentKind==='hls'){
+      if(mp4){loadMp4(mp4HeightAtMost(360),pos);return;}
+      if(capHls(360)){armWatchdog(25000);
+        if(window.tryPlay)tryPlay();return;}}
+    if(currentKind==='mp4'){
+      var lower2=mp4qHeights.filter(function(h){return h<currentQHeight;});
+      if(lower2.length){loadMp4(lower2[0],pos);return;}
+      if(hls){loadHls(pos);return;}}
+    if(hls){loadHls(pos);return;}
+    if(mp4){loadMp4(lowestMp4Height(),pos);return;}
+  }
+  if(nativeAttempts===4){
+    // Alternate native source the other way, same position.
+    if(currentKind==='hls'&&mp4){loadMp4(lowestMp4Height(),pos);return;}
+    if(currentKind==='mp4'&&hls){loadHls(pos);return;}
+    if(mp4){loadMp4(lowestMp4Height(),pos);return;}
+    if(hls&&capHls(240)){armWatchdog(25000);
+      if(window.tryPlay)tryPlay();return;}
+  }
+  // Ladder exhausted: embed only if it never played; otherwise our
+  // own retry screen with the position saved -- never the site player.
+  if(!everPlayed){startEmbedFallback();return;}
+  nativeAttempts=0;showRetry();
 }
 function nextSource(){recoverNative('next');}
 function qLabel(){return qpref==='auto'?'خودکار':(qpref==='mp4'?'MP4':qpref+'p');}
@@ -4231,6 +4340,10 @@ function setQuality(q){
   qpref=q;try{localStorage.setItem('playQuality',q);}catch(e){}
   document.getElementById('qmenu').style.display='none';
   nativeAttempts=0;
+  // Quality switch reloads at the same position = a seek; protect it
+  // with the same grace window so it can never fall to the site player.
+  seekTarget=vid.currentTime||seekTarget;graceUntil=Date.now()+35000;
+  clearWatchdog();
   if(q==='mp4'){loadMp4(currentQHeight||lowestMp4Height(),vid.currentTime||0);}
   else if(hls&&(site!=='tnaflix')){
     if(currentKind==='hls'&&hlsObj){applyHlsQuality();}
@@ -4280,14 +4393,41 @@ function initNative(){
   window.tryPlay=tryPlay;
   function togglePlay(){unmute();if(vid.paused||vid.ended){tryPlay();}else{vid.pause();}showControls();}
   bigplay.onclick=function(e){e.stopPropagation();unmute();
-    if(vid.readyState<2){try{vid.load();}catch(err){}}
-    tryPlay();armWatchdog(12000);showControls();};
+    if(vid.readyState<2&&!everPlayed){try{vid.load();}catch(err){}}
+    tryPlay();armWatchdog(everPlayed?25000:12000);showControls();};
   playtoggle.onclick=function(e){e.stopPropagation();togglePlay();};
   var loading=document.getElementById('loading');
   ['play','pause','ended'].forEach(function(ev){vid.addEventListener(ev,function(){syncPlayUI();if(ev==='play')showControls();});});
-  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();armWatchdog(12000);});
-  ['canplay','playing'].forEach(function(ev){vid.addEventListener(ev,function(){
-    clearWatchdog();loading.style.display='none';syncPlayUI();});});
+  // v37 seek lifecycle: seeking pauses the stall watchdog for a
+  // generous grace window (40s from seek start, 35s after seeked);
+  // buffering at the new position is normal, not a dead stream.
+  vid.addEventListener('seeking',function(){
+    seekingNow=true;seekTarget=vid.currentTime||seekTarget;
+    graceUntil=Date.now()+40000;
+    loading.style.display='block';keepControls();
+    armWatchdog(41000);});
+  vid.addEventListener('seeked',function(){
+    seekingNow=false;seekTarget=vid.currentTime||seekTarget;
+    graceUntil=Date.now()+35000;
+    if(vid.readyState<3&&!vid.paused){loading.style.display='block';
+      armWatchdog(36000);}
+    else if(!vid.paused){loading.style.display='none';clearWatchdog();}});
+  vid.addEventListener('waiting',function(){loading.style.display='block';keepControls();
+    // Inside seek grace: wait it out. Mid-playback stall: 20s of true
+    // no-progress before gentle in-player recovery. Initial load: 12s.
+    if(inSeekGrace())armWatchdog(Math.max(5000,graceUntil-Date.now()+1000));
+    else armWatchdog(everPlayed?20000:12000);});
+  vid.addEventListener('stalled',function(){loading.style.display='block';
+    if(inSeekGrace())armWatchdog(Math.max(5000,graceUntil-Date.now()+1000));
+    else armWatchdog(everPlayed?20000:12000);});
+  vid.addEventListener('canplay',function(){
+    if(!seekingNow){clearWatchdog();loading.style.display='none';}
+    syncPlayUI();});
+  vid.addEventListener('playing',function(){
+    // Real playback: lock out the site-player fallback forever and
+    // reset the recovery ladder, so later seeks start from zero.
+    everPlayed=true;nativeAttempts=0;seekingNow=false;graceUntil=0;
+    clearWatchdog();loading.style.display='none';syncPlayUI();showControls();});
   vid.addEventListener('progress',function(){if(vid.readyState>=2)loading.style.display='none';});
   loading.style.display='block';
   if(expectedDur)document.getElementById('time').textContent='0:00 / '+fmt(expectedDur);
@@ -4298,18 +4438,44 @@ function initNative(){
     document.getElementById('time').textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);
     syncPlayUI();tryPlay();});
   var prog=document.getElementById('prog'),time=document.getElementById('time'),scrubbing=false;
-  function seek(d){try{vid.currentTime=Math.max(0,Math.min(vid.duration||1e9,vid.currentTime+d));}catch(e){}
-    showToast((d>0?'⏩ +':'⏪ ')+d+' ثانیه');showControls();}
+  function seekTo(t){
+    if(!isFinite(t))return;
+    t=Math.max(0,Math.min(vid.duration||1e9,t));
+    // Mark the seek before touching currentTime so no watchdog can
+    // fire in between; the seeking/seeked handlers extend the grace.
+    seekingNow=true;seekTarget=t;graceUntil=Date.now()+40000;
+    clearWatchdog();loading.style.display='block';keepControls();
+    try{vid.currentTime=t;}catch(e){}
+    armWatchdog(41000);
+    if(!vid.paused&&window.tryPlay)tryPlay();}
+  function seek(d){
+    var base=(seekingNow&&typeof seekTarget==='number')?seekTarget:(vid.currentTime||0);
+    seekTo(base+d);
+    showToast((d>0?'⏩ +':'⏪ ')+Math.abs(d)+' ثانیه');showControls();}
   document.getElementById('back10').onclick=function(e){e.stopPropagation();seek(-10);};
   document.getElementById('fwd10').onclick=function(e){e.stopPropagation();seek(10);};
   vid.addEventListener('timeupdate',function(){
     if(!scrubbing&&vid.duration)prog.value=Math.round(vid.currentTime/vid.duration*1000);
-    time.textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);});
+    if(!scrubbing)time.textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);});
+  // v37 debounced scrubbing: dragging only updates the time label;
+  // currentTime is applied ONCE on release (pointerup/change, deduped),
+  // never on every input tick (repeated seeks restarted buffering and
+  // fed the stall watchdog).
+  var lastScrubApply=0,lastScrubVal=-1;
+  function applyScrub(){
+    if(!vid.duration)return;
+    var v=+prog.value,now=Date.now();
+    if(v===lastScrubVal&&now-lastScrubApply<800)return;
+    lastScrubVal=v;lastScrubApply=now;
+    seekTo(v/1000*vid.duration);showControls();}
   prog.addEventListener('pointerdown',function(){scrubbing=true;keepControls();});
   prog.addEventListener('input',function(){scrubbing=true;keepControls();
     if(vid.duration)time.textContent=fmt(prog.value/1000*vid.duration)+' / '+fmt(vid.duration);});
-  prog.addEventListener('change',function(){scrubbing=false;
-    if(vid.duration)vid.currentTime=prog.value/1000*vid.duration;showControls();});
+  prog.addEventListener('pointerup',function(){scrubbing=false;applyScrub();});
+  prog.addEventListener('change',function(){scrubbing=false;applyScrub();});
+  prog.addEventListener('pointercancel',function(){scrubbing=false;
+    if(vid.duration){prog.value=Math.round(vid.currentTime/vid.duration*1000);
+      time.textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);}});
   vid.addEventListener('error',function(){if(!embedMode&&currentKind)recoverNative('video-error');},true);
   var lastTap=0,lastX=0,tapTimer=null;
   vid.addEventListener('click',function(e){
@@ -4485,7 +4651,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=25&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=26&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
