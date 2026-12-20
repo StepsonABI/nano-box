@@ -3787,6 +3787,7 @@ h1{font-size:18px;text-align:center;margin:4px 0 8px;text-shadow:0 2px 10px rgba
 .fthumb{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#4c1d95,#9d174d);overflow:hidden}
 .fthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .fdur{position:absolute;bottom:5px;inset-inline-end:5px;background:rgba(0,0,0,.78);color:#fff;font-size:11px;padding:2px 7px;border-radius:99px;direction:ltr}
+.fdl{position:absolute;top:5px;inset-inline-start:5px;z-index:3;width:34px;height:34px;border:none;border-radius:50%;background:rgba(43,10,74,.78);color:#fff;font-size:16px;cursor:pointer;line-height:1}
 .fplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:rgba(233,30,99,.92);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;pointer-events:none}
 .ftitle{padding:7px 8px 2px;font-size:12px;line-height:1.5;direction:ltr;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
 .fsite{padding:0 8px 8px;font-size:11px;color:#d8b4fe;direction:ltr;text-align:left}
@@ -3971,6 +3972,8 @@ function renderFilms(films){
     if(f.thumb){var img=document.createElement('img');img.src=f.thumb;img.loading='lazy';
       img.referrerPolicy='no-referrer';img.onerror=function(){img.remove();};th.appendChild(img);}
     var pl=document.createElement('div');pl.className='fplay';pl.textContent='▶️';th.appendChild(pl);
+    var dl=document.createElement('button');dl.className='fdl';dl.textContent='⬇️';dl.title='دانلود فیلم';
+    dl.onclick=function(ev){ev.stopPropagation();downloadFilm(f);};th.appendChild(dl);
     if(f.badge){var d=document.createElement('div');d.className='fdur';d.textContent=f.badge;th.appendChild(d);}
     var t=document.createElement('div');t.className='ftitle';t.textContent=f.title||'';
     var s=document.createElement('div');s.className='fsite';s.textContent=f.label||f.site;
@@ -3985,6 +3988,21 @@ function renderFilms(films){
     more.onclick=function(){filmShown+=60;renderFilms(films);};
     fg.appendChild(more);
   }
+}
+function downloadFilm(f){
+  // v29: ⬇️ on a film card -> bot quality picker -> file sent in
+  // Telegram (free). Direct files are referer/session-gated on most
+  // sites, so the bot extracts and sends them; see bot.py v40.
+  try{var t=window.Telegram&&window.Telegram.WebApp;
+    var inTg=!!(t&&(t.initData||window.TelegramWebviewProxy||
+      (window.external&&'notify' in window.external)||
+      (t.platform&&t.platform!=='unknown')));
+    if(inTg&&t.sendData){
+      t.sendData(JSON.stringify({action:'downloadfilm',site:f.site,id:f.id,
+        title:(f.title||'').slice(0,80)}));
+      return;
+    }}catch(e){}
+  location.href='https://t.me/porn_tel_robot?start=dl_'+f.site+'_'+f.id;
 }
 function playFilm(f){
   // Own player needs a fresh signed stream URL, which only the bot can
@@ -4006,7 +4024,7 @@ function playFilm(f){
   var q=new URLSearchParams({site:f.site,id:f.id,title:(f.title||'').slice(0,80),
     dur:String(f.dur||0),back:'miniapp',name:curName});
   if(f.thumb)q.set('thumb',f.thumb);
-  location.href='play.html?v=39&'+q.toString();
+  location.href='play.html?v=40&'+q.toString();
 }
 function closeFilms(){
   curName='';
