@@ -3884,6 +3884,14 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
 #seekbar #playtoggle{width:52px;font-size:20px;background:#e91e63}
 #seekbar #fsbtn{width:46px;font-size:20px;background:#e91e63}
 #seekbar #qbtn{width:auto;padding:0 8px;font-size:12px}
+#seekbar #dlbtn{width:46px;font-size:18px;background:#2e7d32}
+#dmenu{display:none;position:absolute;bottom:112px;left:10px;z-index:25;background:rgba(20,20,28,.96);
+ border:1px solid #333;border-radius:14px;padding:8px;min-width:210px;max-width:88vw;box-shadow:0 4px 24px rgba(0,0,0,.7)}
+#dmenu .qh{color:#9a9aad;font-size:12px;text-align:center;padding:4px 0 8px;line-height:1.8}
+#dmenu button{display:block;width:100%;padding:15px 14px;border:none;border-radius:10px;background:transparent;
+ color:#fff;font-size:15px;cursor:pointer;text-align:right;font-family:inherit}
+#dmenu button:active{background:#2e7d32}
+#dlbar{background:#2e7d32;font-weight:bold}
 #qmenu{display:none;position:absolute;bottom:112px;right:10px;z-index:25;background:rgba(20,20,28,.96);
  border:1px solid #333;border-radius:14px;padding:8px;min-width:170px;box-shadow:0 4px 24px rgba(0,0,0,.7)}
 #qmenu .qh{color:#9a9aad;font-size:12px;text-align:center;padding:4px 0 8px}
@@ -3894,7 +3902,7 @@ body.tgfs #exitfs,#wrap:fullscreen #exitfs,body.fs #exitfs{display:block}
  color:#fff;font-size:16px;background:rgba(0,0,0,.55);padding:10px 16px;border-radius:99px}
 #retry{display:none;background:#e91e63;font-weight:bold}
 #seekbar,#exitfs{transition:opacity .35s ease}
-body.hideui #seekbar,body.hideui #exitfs,body.hideui #qmenu{opacity:0;pointer-events:none!important}
+body.hideui #seekbar,body.hideui #exitfs,body.hideui #qmenu,body.hideui #dmenu{opacity:0;pointer-events:none!important}
 /* Transparent corner tap zone (embed fullscreen only): while the exit
    button is auto-hidden it catches a tap in the top-right corner --
    where the exit button sits -- and reveals it again for ~3s. While
@@ -3944,6 +3952,7 @@ body.embedrot #tapshield{display:none;pointer-events:none}
 <div id="tapshield" role="button" aria-label="نمایش دکمه خروج از تمام‌صفحه"></div>
 <button id="exitfs">⛶ خروج از تمام‌صفحه</button>
 <div id="qmenu"></div>
+<div id="dmenu"></div>
 <div id="seekbar" style="display:none">
 <input id="prog" type="range" min="0" max="1000" value="0">
 <div id="ctrlrow">
@@ -3952,6 +3961,7 @@ body.embedrot #tapshield{display:none;pointer-events:none}
 <button id="fwd10">10 ⏩</button>
 <div id="time">0:00 / 0:00</div>
 <button id="qbtn">🎚 کیفیت</button>
+<button id="dlbtn" aria-label="دانلود فیلم">⬇️</button>
 <button id="fsbtn" aria-label="تمام‌صفحه">⛶</button>
 </div>
 </div>
@@ -3961,6 +3971,7 @@ body.embedrot #tapshield{display:none;pointer-events:none}
 <div id="bar">
 <div id="title"></div>
 <button id="fs">⛶ تمام‌صفحه</button>
+<button id="dlbar">⬇️ دانلود فیلم (رایگان)</button>
 <button id="retry">🔄 دوباره تلاش کن</button>
 <button id="close">⬅️ بستن</button>
 <div id="hint">جلو/عقب: دکمه‌های ⏪ ⏩ روی فیلم یا دو بار بزن روی چپ/راست فیلم. اگه پخش نشد VPN رو چک کن.</div>
@@ -4627,6 +4638,63 @@ else{
     'روی فیلم بزن تا پخش بشه؛ تبلیغ‌ها گوگل/مرورگر باز نمی‌کنن. '+
     'دکمه خروج از تمام‌صفحه خودش پنهان میشه؛ برای برگشتنش لبه راست صفحه رو بزن.';
 }
+
+// v40 download: quality picker. Native sites carry direct MP4 quality
+// URLs in the page (qs/mp4), so tapping a quality opens that file for
+// download in the browser. Embed sites gate their files by
+// referer/session (and Eporner serves a teaser to browsers), so their
+// download goes through the bot: deep link -> quality picker -> file
+// sent in Telegram, free. HLS-only here explains instead of handing
+// over a useless .m3u8.
+function botDownload(){
+  var url='https://t.me/porn_tel_robot?start=dl_'+site+'_'+id;
+  try{if(tg&&tg.openTelegramLink){tg.openTelegramLink(url);
+    setTimeout(function(){try{tg.close();}catch(e){}},300);return;}}catch(e){}
+  location.href=url;
+}
+function openDownload(url,height){
+  var name=((p.get('title')||'film').replace(/[^\w\- ]+/g,'').trim()||'film')+
+    (height?'-'+height+'p':'')+'.mp4';
+  try{if(tg&&tg.openLink){tg.openLink(url);showToast('⬇️ دانلود شروع شد');return;}}catch(e){}
+  var a=document.createElement('a');a.href=url;a.download=name;
+  a.target='_blank';a.rel='noopener noreferrer';
+  document.body.appendChild(a);a.click();a.remove();
+  showToast('⬇️ دانلود شروع شد');
+}
+function buildDMenu(){
+  var m=document.getElementById('dmenu');if(!m)return;
+  var rows=[],head='⬇️ دانلود فیلم — کیفیت رو انتخاب کن (رایگان)';
+  mp4qHeights.forEach(function(h){
+    rows.push({label:'⬇️ '+h+'p',fn:function(){openDownload(mp4qs[h],h);}});});
+  if(!rows.length&&mp4&&site!=='eporner')
+    rows.push({label:'⬇️ دانلود MP4',fn:function(){openDownload(mp4,0);}});
+  if(rows.length){
+    rows.push({label:'📩 دانلود با ربات (توی تلگرام)',
+      fn:function(){botDownload();}});
+  }else{
+    head='⬇️ دانلود فیلم (رایگان)<br>این سایت فایل مستقیم به مرورگر نمی‌ده؛ '+
+      'ربات با کیفیت دلخواهت دانلودش می‌کنه و همین‌جا توی تلگرام می‌فرسته.';
+    rows.push({label:'⬇️ انتخاب کیفیت و دانلود با ربات',
+      fn:function(){botDownload();}});
+  }
+  m.innerHTML='<div class="qh">'+head+'</div>';
+  rows.forEach(function(r){
+    var b=document.createElement('button');b.textContent=r.label;
+    b.onclick=function(e){e.stopPropagation();
+      m.style.display='none';r.fn();showControls();};
+    m.appendChild(b);});
+}
+function toggleDMenu(e){
+  if(e)e.stopPropagation();
+  buildDMenu();
+  var m=document.getElementById('dmenu');
+  var q=document.getElementById('qmenu');if(q)q.style.display='none';
+  m.style.display=(m.style.display==='block'?'none':'block');
+  if(m.style.display==='block')keepControls();else showControls();
+}
+document.getElementById('dlbar').onclick=function(){toggleDMenu();};
+var _dlbtn=document.getElementById('dlbtn');
+if(_dlbtn)_dlbtn.onclick=function(e){toggleDMenu(e);};
 function isLandscape(){
   try{if(screen.orientation&&screen.orientation.type)
     return screen.orientation.type.indexOf('landscape')===0;}catch(e){}
@@ -4756,7 +4824,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=28&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=29&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
