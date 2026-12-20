@@ -3999,7 +3999,7 @@ function downloadFilm(f){
       (t.platform&&t.platform!=='unknown')));
     if(inTg&&t.sendData){
       t.sendData(JSON.stringify({action:'downloadfilm',site:f.site,id:f.id,
-        title:(f.title||'').slice(0,80)}));
+        title:(f.title||'').slice(0,80),dur:f.dur||0}));
       return;
     }}catch(e){}
   location.href='https://t.me/porn_tel_robot?start=dl_'+f.site+'_'+f.id;
