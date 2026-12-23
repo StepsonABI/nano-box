@@ -4184,6 +4184,14 @@ function showToast(msg){
 // old code showed only the error screen; its embed may gate behind a
 // tap, but that beats a dead end.
 function startEmbedFallback(){
+  // v42: native sites NEVER fall to the site embed -- its unskippable
+  // ad trapped erfan on a UK-region-blocked TNAFlix film (2026-12-23)
+  // whose direct files were fine. Our retry screen instead; the bot
+  // resolves/substitutes before sending the play button.
+  if(STREAM_SITES[site]){showRetry();
+    document.getElementById('hint').textContent=
+      'پخش مستقیم نشد. برگرد توی ربات و فیلم رو دوباره انتخاب کن، یا دانلودش کن.';
+    return;}
   // v37 hard rule: once the film has actually played in our player,
   // NEVER hand over to the site player (seeking/stalling included).
   // The embed is only for a direct stream that never started at all.
@@ -4824,7 +4832,7 @@ document.getElementById('close').onclick=function(){
   exitFullscreenAll();
   try{var _p=new URLSearchParams(location.search);
     if(_p.get('back')==='miniapp'){
-      location.href='links.html?v=32&name='+encodeURIComponent(_p.get('name')||'');
+      location.href='links.html?v=33&name='+encodeURIComponent(_p.get('name')||'');
       return;}}catch(e){}
   try{if(tg){tg.close();return;}}catch(e){}
   history.back();
