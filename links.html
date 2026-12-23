@@ -3793,12 +3793,14 @@ h1{font-size:18px;text-align:center;margin:4px 0 8px;text-shadow:0 2px 10px rgba
 .fsite{padding:0 8px 8px;font-size:11px;color:#d8b4fe;direction:ltr;text-align:left}
 #filmsmsg{text-align:center;color:#e9d5ff;padding:34px 8px;line-height:2}
 #filmsmsg button{margin-top:10px;border:none;border-radius:12px;background:#e91e63;color:#fff;padding:12px 18px;font-size:15px;cursor:pointer}
+#deepbtn{display:block;width:100%;margin:0 0 10px;padding:14px;border:none;border-radius:14px;background:linear-gradient(90deg,#e91e63,#9d174d);color:#fff;font-size:17px;font-weight:bold;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 #close{width:100%;margin-top:12px;padding:13px;border:none;border-radius:13px;background:rgba(109,40,168,.65);color:#fff;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body>
 <h1>⭐ لیست اسم‌ها</h1>
 <input id="search" type="search" placeholder="🔎 جستجوی اسم…" autocomplete="off">
+<button id="deepbtn">🍆 ساک تو حلقی</button>
 <div id="count"></div><div style="text-align:center;color:#e9d5ff;font-size:11px;margin:-2px 0 8px">▶️ روی عکس بزن تا فیلم‌هاش همینجا بیاد · 🌐 یعنی سایت‌ها</div>
 <div class="grid" id="grid"></div>
 <div id="empty">❌ اسمی پیدا نشد</div>
@@ -3895,6 +3897,7 @@ function openFilms(name){
   document.getElementById('grid').style.display='none';
   document.getElementById('search').style.display='none';
   document.getElementById('count').style.display='none';
+  document.getElementById('deepbtn').style.display='none';
   document.getElementById('filmsview').style.display='block';
   document.getElementById('filmstitle').textContent='🎬 '+name;
   var msg=document.getElementById('filmsmsg'),fg=document.getElementById('fgrid');
@@ -4024,7 +4027,7 @@ function playFilm(f){
   var q=new URLSearchParams({site:f.site,id:f.id,title:(f.title||'').slice(0,80),
     dur:String(f.dur||0),back:'miniapp',name:curName});
   if(f.thumb)q.set('thumb',f.thumb);
-  location.href='play.html?v=41&'+q.toString();
+  location.href='play.html?v=42&'+q.toString();
 }
 function closeFilms(){
   curName='';
@@ -4032,9 +4035,40 @@ function closeFilms(){
   document.getElementById('grid').style.display='';
   document.getElementById('search').style.display='';
   document.getElementById('count').style.display='';
+  document.getElementById('deepbtn').style.display='';
   window.scrollTo(0,0);
 }
 document.getElementById('filmsback').onclick=closeFilms;
+// Deepthroat theme list (erfan 2026-12-23 «ساک تو حلقی»): same title
+// rule as bot.py DEEPTHROAT_RE -- bare gag/throat do not count.
+var DEEP_RE=/deep\s*-?\s*throat|throat\s*-?\s*fuck|gagging|throat\s*pie|deep\s+(down\s+|in\s+)?(her\s+|his\s+)?throat|down\s+her\s+throat/i;
+function openDeepthroat(){
+  curName='';curSite='all';filmShown=60;
+  document.getElementById('grid').style.display='none';
+  document.getElementById('search').style.display='none';
+  document.getElementById('count').style.display='none';
+  document.getElementById('deepbtn').style.display='none';
+  document.getElementById('filmsview').style.display='block';
+  document.getElementById('filmstitle').textContent='🍆 ساک تو حلقی';
+  var msg=document.getElementById('filmsmsg'),fg=document.getElementById('fgrid');
+  fg.innerHTML='';document.getElementById('chips').innerHTML='';
+  msg.style.display='block';msg.textContent='⏳ دارم فیلم‌ها رو میارم…';
+  window.scrollTo(0,0);
+  loadFilms().then(function(all){
+    var films=[],seen={};
+    Object.keys(all).forEach(function(k){
+      ((all[k]&&all[k].films)||[]).forEach(function(f){
+        var key=f.site+':'+f.id;
+        if(seen[key]||!DEEP_RE.test(f.title||''))return;
+        seen[key]=1;films.push(f);});});
+    if(!films.length){msg.textContent='❌ فیلمی پیدا نشد.';return;}
+    msg.style.display='none';
+    document.getElementById('filmstitle').textContent=
+      '🍆 ساک تو حلقی ('+films.length+' فیلم)';
+    renderChips(films);renderFilms(films);
+  }).catch(function(){msg.textContent='❌ لیست فیلم‌ها نیومد، اینترنت رو چک کن.';});
+}
+document.getElementById('deepbtn').onclick=openDeepthroat;
 function openSheet(name){
   document.getElementById('sheetName').textContent='⭐ '+name;
   var q=encodeURIComponent(name.toLowerCase()).replace(/%20/g,'+'),d=slug(name);
