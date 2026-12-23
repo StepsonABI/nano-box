@@ -3962,7 +3962,7 @@ function preferNative(films){
 function renderFilms(films){
   var fg=document.getElementById('fgrid');fg.innerHTML='';
   var list=films.filter(function(f){
-    if(curSite==='full')return (f.dur||0)>=1200;
+    if(curSite==='full')return f.full===1||(f.full===undefined&&(f.dur||0)>=1200);
     return curSite==='all'||f.site===curSite;});
   if(curSite==='all'||curSite==='full')list=preferNative(list);
   else list=list.slice().sort(function(a,b){return (b.dur||0)-(a.dur||0);});
@@ -3999,7 +3999,7 @@ function downloadFilm(f){
       (t.platform&&t.platform!=='unknown')));
     if(inTg&&t.sendData){
       t.sendData(JSON.stringify({action:'downloadfilm',site:f.site,id:f.id,
-        title:(f.title||'').slice(0,80)}));
+        title:(f.title||'').slice(0,80),dur:f.dur||0,name:curName}));
       return;
     }}catch(e){}
   location.href='https://t.me/porn_tel_robot?start=dl_'+f.site+'_'+f.id;
@@ -4024,7 +4024,7 @@ function playFilm(f){
   var q=new URLSearchParams({site:f.site,id:f.id,title:(f.title||'').slice(0,80),
     dur:String(f.dur||0),back:'miniapp',name:curName});
   if(f.thumb)q.set('thumb',f.thumb);
-  location.href='play.html?v=40&'+q.toString();
+  location.href='play.html?v=41&'+q.toString();
 }
 function closeFilms(){
   curName='';
