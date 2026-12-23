@@ -3885,7 +3885,7 @@ function goDelete(name){
 var FILMS=null,FILMS_P=null,curName='',curSite='all';
 function loadFilms(){
   if(FILMS)return Promise.resolve(FILMS);
-  if(!FILMS_P)FILMS_P=fetch('films.json?t='+Math.floor(Date.now()/3600000))
+  if(!FILMS_P)FILMS_P=fetch('films.json?t='+Math.floor(Date.now()/600000))
     .then(function(r){if(!r.ok)throw 0;return r.json();})
     .then(function(d){FILMS=(d&&d.names)||{};return FILMS;});
   return FILMS_P;
