@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وب‌پنل نمایندگی</title>
+<style>
+*{box-sizing:border-box}body{font-family:Tahoma,sans-serif;background:#0b1226;color:#e8eefc;margin:0}
+header{background:linear-gradient(135deg,#7c3aed,#4c1d95);padding:18px}
+header h1{margin:0;font-size:20px}header small{opacity:.85}
+nav{display:none;gap:6px;padding:10px;position:sticky;top:0;background:#0b1226;z-index:5;overflow-x:auto}
+nav button{flex:1;background:#131c3a;color:#cbd5e1;border:1px solid #22315f;border-radius:10px;padding:10px 4px;white-space:nowrap}
+nav button.on{background:#7c3aed;color:#fff}
+main{padding:0 12px 30px}.page{display:none}.page.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat,.card{background:linear-gradient(160deg,#1e1b4b,#111a38);border:1px solid #4338ca;border-radius:18px;padding:16px;margin:12px 0}
+.stat b{font-size:24px;color:#c4b5fd;display:block}.stat span,small{color:#93a4c8}
+input,select{width:100%;background:#0b1226;color:#fff;border:1px solid #2b3d75;border-radius:12px;padding:12px;margin:5px 0;font-family:inherit}
+button.act{width:100%;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:0;border-radius:12px;padding:12px;margin:6px 0;font-weight:bold}
+button.red{background:#dc2626}button.green{background:linear-gradient(135deg,#22c55e,#15803d)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 4px;border-bottom:1px solid #22315f;text-align:right}
+.badge{background:#312e81;border-radius:20px;padding:2px 8px;font-size:12px}
+#login{max-width:420px;margin:40px auto;padding:0 12px}
+.err{color:#fca5a5}
+</style></head><body>
+<header><h1>🌐 وب‌پنل نمایندگی <span id="shop"></span></h1>
+<small id="stamp">فقط اطلاعات فروشگاه خودت را می‌بینی</small></header>
+
+<div id="login"><div class="card">
+<h3>🔑 ورود به پنل نمایندگی</h3>
+<p><small>کد ورود پنلت را وارد کن. کد را از ربات، «💼 پنل نمایندگی ← 🔑 کد پنل وب» بگیر.</small></p>
+<input id="code" placeholder="XXXX-XXXX-XX" dir="ltr" autocomplete="off">
+<button class="act" onclick="unlock()">ورود به پنل</button>
+<p id="loginErr" class="err"></p>
+</div></div>
+
+<nav id="nav">
+<button class="on" onclick="tab(this,'dash')">📊 داشبورد</button>
+<button onclick="tab(this,'svc')">💎 سرویس‌ها</button>
+<button onclick="tab(this,'users')">👥 مشتری‌ها</button>
+<button onclick="tab(this,'sales')">🧾 فروش</button>
+<button onclick="tab(this,'shop')">🏪 فروشگاه</button>
+</nav>
+<main id="main" style="display:none">
+<section id="dash" class="page on"><div class="grid" id="stats"></div>
+<div class="card"><h3>➕ ساخت کاربر</h3>
+<input id="cname" placeholder="نام کاربر">
+<div class="row"><input id="cgb" type="number" step="any" placeholder="حجم گیگ">
+<input id="cdays" type="number" placeholder="روز (۰=نامحدود)"></div>
+<select id="cpanel"></select>
+<button class="act green" onclick="createUser()">ساخت کاربر</button>
+<small>حجم از موجودی نمایندگی‌ات کم می‌شود؛ لینک اشتراک و QR در ربات برایت می‌آید.</small></div>
+<button class="act" onclick="send({action:'rs_web_refresh'})">🔄 تازه‌سازی داده‌ها</button>
+</section>
+<section id="svc" class="page"><div id="services"></div></section>
+<section id="users" class="page"><div id="userList"></div></section>
+<section id="sales" class="page"><div id="saleList"></div></section>
+<section id="shop" class="page"><div class="card"><h3>🏪 تنظیمات فروشگاه من</h3>
+<input id="s_shop" placeholder="اسم فروشگاه">
+<input id="s_card" placeholder="شماره کارت ۱۶ رقمی" dir="ltr">
+<input id="s_holder" placeholder="نام صاحب کارت">
+<input id="s_support" placeholder="یوزرنیم پشتیبانی (@support)" dir="ltr">
+<input id="s_channel" placeholder="کانال فروشگاه (@channel)" dir="ltr">
+<input id="s_markup" type="number" step="any" placeholder="درصد سود روی پلن‌ها">
+<button class="act green" onclick="saveShop()">ذخیره تنظیمات</button>
+<small>خالی گذاشتن هر فیلد یعنی همان مقدار قبلی بماند.</small></div></section>
+<small>⚠️ داده این صفحه لحظه باز کردن از ربات ساخته شده و ۳۰ دقیقه اعتبار دارد؛
+برای وضعیت تازه «تازه‌سازی داده‌ها» را بزن یا پنل را از ربات دوباره باز کن.
+هر دکمه‌ای که بزنی صفحه بسته می‌شود و نتیجه در ربات اعلام می‌شود.</small>
+</main>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+const tg=window.Telegram&&window.Telegram.WebApp; if(tg){tg.ready();tg.expand();}
+let DATA=null;
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fa(n){return Number(n||0).toLocaleString('fa-IR');}
+function gb(n){return Number(n||0).toLocaleString('fa-IR',{maximumFractionDigits:2});}
+function tab(b,id){document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById(id).classList.add('on');}
+function send(o){const j=JSON.stringify(o);
+ if(tg&&tg.sendData&&tg.initData){try{tg.sendData(j);}catch(e){alert('ارسال ناموفق بود.');}}
+ else alert('داخل تلگرام بازش کن.');}
+function b64url(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+ const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+async function unlock(){
+ const err=document.getElementById('loginErr');err.textContent='';
+ const blob=(location.hash.match(/d=([A-Za-z0-9_-]+)/)||[])[1];
+ if(!blob){err.textContent='لینک پنل کامل نیست؛ از ربات دوباره بازش کن.';return;}
+ try{
+  const raw=b64url(blob),salt=raw.slice(0,16),nonce=raw.slice(16,32),
+        tag=raw.slice(32,48),cipher=raw.slice(48);
+  const code=document.getElementById('code').value.replace(/-/g,'').trim().toUpperCase();
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+  const keyBits=await crypto.subtle.deriveBits(
+    {name:'PBKDF2',salt,iterations:60000,hash:'SHA-256'},base,256);
+  const key=await crypto.subtle.importKey('raw',keyBits,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const mac=new Uint8Array(await crypto.subtle.sign('HMAC',key,
+    new Uint8Array([...nonce,...cipher])));
+  if(!tag.every((b,i)=>b===mac[i]))throw new Error('bad');
+  const plain=new Uint8Array(cipher.length);let off=0,counter=0;
+  while(off<cipher.length){
+    const ctr=new Uint8Array(4);new DataView(ctr.buffer).setUint32(0,counter++);
+    const block=new Uint8Array(await crypto.subtle.sign('HMAC',key,
+      new Uint8Array([...nonce,...ctr])));
+    for(let i=0;i<block.length&&off<cipher.length;i++,off++)plain[off]=cipher[off]^block[i];
+  }
+  DATA=JSON.parse(new TextDecoder().decode(plain));
+  if(DATA.expires_at*1000<Date.now()){
+    err.textContent='اعتبار این لینک تمام شده؛ از ربات دوباره بازش کن.';return;}
+  render();
+ }catch(e){err.textContent='کد اشتباه است.';}
+}
+function render(){
+ document.getElementById('login').style.display='none';
+ document.getElementById('nav').style.display='flex';
+ document.getElementById('main').style.display='block';
+ document.getElementById('shop').textContent=DATA.shop||'';
+ document.getElementById('stamp').textContent=
+   'داده تا '+new Date(DATA.generated_at*1000).toLocaleString('fa-IR');
+ const active=DATA.services.filter(s=>!s.suspended).length;
+ document.getElementById('stats').innerHTML=[
+  ['📦 موجودی حجم',gb(DATA.balance_gb)+' گیگ'],
+  ['🛒 کل خرید حجم',gb(DATA.bought_gb)+' گیگ'],
+  ['💎 سرویس فعال',fa(active)+' از '+fa(DATA.services.length)],
+  ['👥 مشتری ربات من',fa(DATA.users.length)],
+  ['🤖 فروش ربات من',fa(DATA.sales_count)+' سفارش'],
+  ['💰 مبلغ فروش',fa(DATA.sales_total)+' تومان'],
+ ].map(x=>`<div class="stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ document.getElementById('cpanel').innerHTML=DATA.panels.length
+  ? DATA.panels.map(p=>`<option value="${p.id}">🌍 ${esc(p.name)}</option>`).join('')
+  : '<option value="0">لوکیشن پیش‌فرض</option>';
+ document.getElementById('services').innerHTML=DATA.services.length
+  ? DATA.services.map(s=>`<div class="card"><b>💎 ${esc(s.service_name||('#'+s.id))}</b>
+     <span class="badge">${s.suspended?'⏸ تعلیق':'✅ فعال'}</span>
+     <p><small>حجم: ${gb(s.service_gb)} گیگ • مشتری: ${fa(s.telegram_id)} •
+     انقضا: ${s.expires_at?new Date(s.expires_at*1000).toLocaleDateString('fa-IR'):'نامحدود'}</small></p>
+     <div class="row">
+     <button class="act" onclick="send({action:'rs_web_suspend',order_id:${s.id}})">${s.suspended?'▶️ فعال‌سازی':'⏸ تعلیق'}</button>
+     <button class="act red" onclick="if(confirm('سرویس حذف شود؟'))send({action:'rs_web_delete',order_id:${s.id}})">🗑 حذف</button>
+     </div></div>`).join('')
+  : '<div class="card">هنوز سرویسی نساخته‌ای.</div>';
+ document.getElementById('userList').innerHTML=DATA.users.length
+  ? '<div class="card"><table><tr><th>مشتری</th><th>کیف‌پول</th><th>امتیاز</th></tr>'+
+    DATA.users.map(u=>`<tr><td>${esc(u.first_name||'')} ${u.username?'@'+esc(u.username):''}<br><small>${fa(u.telegram_id)}</small></td>
+    <td>${fa(u.balance)} تومان</td><td>${fa(u.points)}</td></tr>`).join('')+'</table></div>'
+  : '<div class="card">هنوز مشتری‌ای در رباتت نیست.</div>';
+ document.getElementById('saleList').innerHTML=DATA.sales.length
+  ? '<div class="card"><table><tr><th>سرویس</th><th>مبلغ</th><th>وضعیت</th></tr>'+
+    DATA.sales.map(o=>`<tr><td>${esc(o.service_name||('#'+o.id))}<br><small>${new Date(o.created_at*1000).toLocaleDateString('fa-IR')}</small></td>
+    <td>${fa(o.amount)} تومان</td><td>${esc(o.status)}</td></tr>`).join('')+'</table></div>'
+  : '<div class="card">هنوز فروشی از رباتت ثبت نشده.</div>';
+ const st=DATA.settings;
+ document.getElementById('s_shop').value=st.shop_name||'';
+ document.getElementById('s_card').value=st.card_number||'';
+ document.getElementById('s_holder').value=st.card_holder||'';
+ document.getElementById('s_support').value=st.support_username?'@'+st.support_username:'';
+ document.getElementById('s_channel').value=st.channel_username?'@'+st.channel_username:'';
+ document.getElementById('s_markup').value=st.markup_percent??'';
+}
+function createUser(){
+ const name=document.getElementById('cname').value.trim(),
+       g=+document.getElementById('cgb').value,
+       d=+document.getElementById('cdays').value;
+ if(!name||!(g>0)||!(d>=0)){alert('نام، حجم و روز را درست وارد کن.');return;}
+ if(!confirm('کاربر ساخته شود؟\nاسم: '+name+'\nحجم: '+g+' گیگ\nزمان: '+(d===0?'نامحدود':d+' روز')))return;
+ send({action:'rs_web_create',name,gb:g,days:d,
+       panel_id:+document.getElementById('cpanel').value});
+}
+function saveShop(){
+ send({action:'rs_web_settings',
+  shop_name:document.getElementById('s_shop').value.trim(),
+  card_number:document.getElementById('s_card').value.trim(),
+  card_holder:document.getElementById('s_holder').value.trim(),
+  support_username:document.getElementById('s_support').value.trim(),
+  channel_username:document.getElementById('s_channel').value.trim(),
+  markup_percent:document.getElementById('s_markup').value});
+}
+</script></body></html>
